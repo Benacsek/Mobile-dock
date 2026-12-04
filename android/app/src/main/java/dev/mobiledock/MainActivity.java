@@ -1507,6 +1507,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
         pick.addCategory(Intent.CATEGORY_OPENABLE);
         pick.setType(picture ? "image/*" : "*/*");
+        // Downloads takes several files at once. Android 4.3 and newer show a multi-select picker.
+        if (!picture) pick.putExtra("android.intent.extra.ALLOW_MULTIPLE", true);
         try {
             startActivityForResult(Intent.createChooser(pick, "Choose"), picture ? PICK_PICTURE : PICK_FILE);
         } catch (RuntimeException ex) {
@@ -1517,7 +1519,17 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (result != RESULT_OK || data == null) return;
+        if (request == PICK_FILE && data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+            java.util.List<Uri> uris = new java.util.ArrayList<>();
+            for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                Uri u = data.getClipData().getItemAt(i).getUri();
+                if (u != null) uris.add(u);
+            }
+            sender.sendAll(uris, "downloads");
+            return;
+        }
+        if (data.getData() == null) return;
         if (request == PICK_PICTURE || request == PICK_FILE) {
             sender.send(data.getData(), request == PICK_PICTURE ? "clipboard" : "downloads");
         }

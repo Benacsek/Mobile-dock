@@ -37,6 +37,9 @@ final class FileSender {
     private final Handler io;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean busy;
+    // Files still waiting when several were picked at once. They go one by one.
+    private final java.util.ArrayDeque<Uri> queue = new java.util.ArrayDeque<>();
+    private int batch, batchDone;
 
     FileSender(Activity activity, DockClient client) {
         this.activity = activity;
@@ -86,6 +89,26 @@ final class FileSender {
         start(uri, null, mode);
     }
 
+    /** Sends several picked files one after another, with one progress dialog at a time. */
+    void sendAll(java.util.List<Uri> uris, String mode) {
+        if (busy) {
+            toast("Already sending a file");
+            return;
+        }
+        queue.clear();
+        for (Uri u : uris) {
+            if (safe(u)) queue.add(u);
+            else CrashLog.note(activity, "Refused to send " + u.getScheme() + ":// file from inside Mobile Dock");
+        }
+        if (queue.isEmpty()) {
+            toast("That file can't be sent");
+            return;
+        }
+        batch = queue.size();
+        batchDone = 0;
+        start(queue.poll(), null, mode);
+    }
+
     private boolean safe(Uri uri) {
         String path = null;
         if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
@@ -114,7 +137,9 @@ final class FileSender {
         int p = Ui.dp(activity, 20);
         text.setPadding(p, p, p, p);
         final AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("clipboard".equals(mode) ? "Sending picture to the PC clipboard" : "Sending file to the PC")
+                .setTitle("clipboard".equals(mode) ? "Sending picture to the PC clipboard"
+                        : batch > 1 ? "Sending file " + (batchDone + 1) + " of " + batch + " to the PC"
+                        : "Sending file to the PC")
                 .setView(text).setCancelable(false).setNegativeButton("Cancel", null).show();
         final Job job = new Job(uri, local, mode, text, dialog);
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(new android.view.View.OnClickListener() {
@@ -153,6 +178,8 @@ final class FileSender {
         String name = "file";
         MessageDigest sha;
         volatile boolean cancelled;
+        boolean ok;
+        String folder;
 
         Job(Uri uri, File local, String mode, TextView text, AlertDialog dialog) {
             this.uri = uri;
@@ -288,6 +315,8 @@ final class FileSender {
                             } else if ("clipboard".equals(r.optString("where"))) {
                                 finish("On the PC clipboard. Press Ctrl+V to paste.");
                             } else {
+                                ok = true;
+                                folder = new File(r.optString("where")).getParent();
                                 finish("Saved on the PC: " + r.optString("where"));
                             }
                         }
@@ -304,6 +333,19 @@ final class FileSender {
                 public void run() {
                     if (dialog.isShowing()) dialog.dismiss();
                     busy = false;
+                    if (batch > 1) {
+                        if (ok) batchDone++;
+                        if (ok && !queue.isEmpty()) {
+                            start(queue.poll(), null, mode);
+                            return;
+                        }
+                        String done = ok ? "Saved " + batchDone + " files on the PC in " + folder
+                                : "Sent " + batchDone + " of " + batch + " files. " + message;
+                        queue.clear();
+                        batch = 0;
+                        Toast.makeText(activity, done, Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
                 }
             });

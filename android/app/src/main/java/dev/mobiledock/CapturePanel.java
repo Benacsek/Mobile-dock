@@ -88,7 +88,7 @@ final class CapturePanel extends ScrollView {
             }
         }));
         send.addView(Ui.hairline(c, 54));
-        send.addView(row(c, Icon.Kind.FILE, 0xFF0088FF, "File to Downloads", new OnClickListener() {
+        send.addView(row(c, Icon.Kind.FILE, 0xFF0088FF, "Files to Downloads", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 actions.pick(false);
