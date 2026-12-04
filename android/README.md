@@ -146,7 +146,7 @@ If you lose the key, phones can't update anymore. You'd have to uninstall and re
 - For the optional PC watcher: foreground service, wake lock, start at boot, notifications, display over other apps and the battery exemption. None of them do anything until you turn the watcher on.
 - No analytics, no ads, no Google services.
 - Pairing keys stay in app private storage. Backup and device transfer are turned off for them. On Android 6 and newer they are also encrypted with a Keystore key that never leaves the phone.
-- Sharing a file to Mobile Dock always asks before anything is sent.
+- Sharing a file to Mobile Dock always asks before anything is sent. Sharing several photos or files at once sends them all to Downloads/Mobile Dock.
 
 ## Code map
 

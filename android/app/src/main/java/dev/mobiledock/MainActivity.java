@@ -49,7 +49,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     private TextView watchStatus;
     private StatsPanel stats;
     private FileSender sender;
-    private Uri pendingShare;
+    private java.util.List<Uri> pendingShare;
     private String pendingMode;
     private static final int PICK_PICTURE = 11, PICK_FILE = 12;
     private MediaPanel media;
@@ -1463,7 +1463,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                 updater.check();
                 shortcuts.load();
                 if (pendingShare != null) {
-                    sender.send(pendingShare, pendingMode);
+                    sender.sendAll(pendingShare, pendingMode);
                     pendingShare = null;
                 }
                 break;
@@ -1538,6 +1538,10 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     /** Something shared to Mobile Dock from another app, for example a photo from the gallery. */
     @SuppressWarnings("deprecation")
     private void handleShare(Intent intent) {
+        if (intent != null && Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+            handleShareMany(intent);
+            return;
+        }
         if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
         final Uri uri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
         if (uri == null) {
@@ -1566,9 +1570,45 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                 .setNegativeButton("Cancel", null).show();
     }
 
+    /** Several photos or files shared at once, for example from the gallery. They all go to Downloads. */
+    private void handleShareMany(Intent intent) {
+        java.util.ArrayList<Uri> found = null;
+        try {
+            found = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+        } catch (RuntimeException ignored) {
+            // a broken share from another app
+        }
+        final java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+        if (found != null) {
+            for (Object o : found) {
+                if (o instanceof Uri) uris.add((Uri) o);
+            }
+        }
+        setIntent(new Intent());
+        if (uris.isEmpty()) {
+            toast("Only files and pictures can be sent");
+            return;
+        }
+        // Always ask. Without this, any app on the phone could push files to your PC unseen.
+        new AlertDialog.Builder(this).setTitle("Send to your PC?")
+                .setMessage(uris.size() == 1 ? "Save this file in Downloads/Mobile Dock on your PC?"
+                        : "Save these " + uris.size() + " files in Downloads/Mobile Dock on your PC?")
+                .setPositiveButton("Send", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        sendShared(uris, "downloads");
+                    }
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
     private void sendShared(Uri uri, String mode) {
+        sendShared(java.util.Collections.singletonList(uri), mode);
+    }
+
+    private void sendShared(java.util.List<Uri> uri, String mode) {
         if (client.isConnected()) {
-            sender.send(uri, mode);
+            sender.sendAll(uri, mode);
         } else {
             pendingShare = uri;
             pendingMode = mode;

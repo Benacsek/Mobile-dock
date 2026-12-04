@@ -4,6 +4,10 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.10
+
+- Sharing: select several photos in the gallery and share them to Mobile Dock. After you confirm, they all go to Downloads/Mobile Dock on the PC, one after another.
+
 ## 2.6.9
 
 - Capture: Files to Downloads lets you pick several files or photos at once. They go to the PC one after another, and one message at the end says how many arrived. This needs Android 4.3 or newer. On Android 4.1 and 4.2 the picker still takes one file.
