@@ -76,6 +76,24 @@ final class SearchPanel extends LinearLayout {
         LayoutParams glp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44));
         glp.leftMargin = Ui.dp(c, 8);
         top.addView(go, glp);
+        // Type on PC writes the box into whatever has the cursor on the PC, such as a chat, and never sends.
+        Button type = Ui.button(c, "Type on PC");
+        type.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                typeOnPc(field.getText().toString());
+            }
+        });
+        top.addView(type, glp);
+        // Enter on the PC: sends a chat message, or starts a new line in Word.
+        Button enter = Ui.button(c, "Enter");
+        enter.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                client.request("input.key", DockClient.args("key", "enter", "mods", new JSONArray()), failed());
+            }
+        });
+        top.addView(enter, glp);
         addView(top, Ui.fillWidth(c, 4));
 
         HorizontalScrollView scroll = new HorizontalScrollView(c);
@@ -264,6 +282,33 @@ final class SearchPanel extends LinearLayout {
                 field.setText("");
             }
         });
+    }
+
+    /** Typed text is a message, not a search, so it stays out of Recent. */
+    private void typeOnPc(String text) {
+        if (text.length() == 0) {
+            toast("Write something to type on the PC");
+            return;
+        }
+        client.request("input.text", DockClient.args("text", Rules.forTyping(text)), new DockClient.Callback() {
+            @Override
+            public void done(JSONObject r) {
+                if (!r.optBoolean("ok")) {
+                    toast(r.optString("error", "Typing failed"));
+                    return;
+                }
+                field.setText("");
+            }
+        });
+    }
+
+    private DockClient.Callback failed() {
+        return new DockClient.Callback() {
+            @Override
+            public void done(JSONObject r) {
+                if (!r.optBoolean("ok")) toast(r.optString("error", "Failed"));
+            }
+        };
     }
 
     private void remember(String text) {

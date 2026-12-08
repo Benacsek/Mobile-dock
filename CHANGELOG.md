@@ -4,6 +4,11 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.13
+
+- Search: Type on PC writes the text from the box into whatever has the cursor on the PC, such as a chat or Word. It does not send it, and it stays out of Recent searches.
+- Search: the Enter button presses Enter on the PC, to send a chat message or start a new line in Word.
+
 ## 2.6.12
 
 - Now playing: the arrow next to the app name always shows when the PC reports its players, so you can see that you can switch. Tap it to pick a player.

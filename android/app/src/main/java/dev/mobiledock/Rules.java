@@ -7,6 +7,15 @@ final class Rules {
     private Rules() {
     }
 
+    /**
+     * Text for "Type on PC": line breaks become spaces, since a typed line break presses Enter and would
+     * send a chat message. The Enter button is the way to send or start a new line. 2000 characters at most.
+     */
+    static String forTyping(String text) {
+        String s = text.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
+        return s.length() > 2000 ? s.substring(0, 2000) : s;
+    }
+
     /** Private network addresses only, the same ranges the PC accepts. Used for QR pairing links. */
     static boolean isLocalAddress(String host) {
         if (host == null || !host.matches("\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}")) return false;
