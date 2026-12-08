@@ -4,6 +4,11 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.12
+
+- Now playing: the arrow next to the app name always shows when the PC reports its players, so you can see that you can switch. Tap it to pick a player.
+- Now playing: Firefox shows as "Firefox" instead of a long code. Chrome and Edge show by name too. A long name now ends in "…" and no longer pushes the arrow off the screen.
+
 ## 2.6.11
 
 - Now playing: pausing a video or movie no longer switches the phone back to your music. The paused player stays, so Play resumes it. When a different player starts playing, the phone follows it.

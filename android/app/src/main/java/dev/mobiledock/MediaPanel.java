@@ -76,8 +76,12 @@ final class MediaPanel extends LinearLayout {
         top.addView(back);
         TextView heading = Ui.strong(c, "Now Playing", 17, Ui.TEXT);
         top.addView(heading);
-        top.addView(Ui.spacer(c));
         source = Ui.strong(c, "", 15, Ui.ACCENT);
+        // One line, cut with "…", so a long app name never pushes the arrow off the screen.
+        source.setSingleLine(true);
+        source.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        source.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        source.setPadding(Ui.dp(c, 12), 0, 0, 0);
         source.setCompoundDrawablePadding(Ui.dp(c, 6));
         source.setOnClickListener(new OnClickListener() {
             @Override
@@ -85,7 +89,7 @@ final class MediaPanel extends LinearLayout {
                 choosePlayer();
             }
         });
-        top.addView(source);
+        top.addView(source, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         left.addView(top, Ui.fillWidth(c, 0));
 
         title = centered(c, "Nothing playing", 24, Ui.TEXT);
@@ -258,16 +262,16 @@ final class MediaPanel extends LinearLayout {
         artist.setText(t.length() == 0 ? "Start music on the PC" : r.optString("artist"));
         album.setText(r.optString("album"));
         source.setText(appLabel(r.optString("app")));
-        // With two or more players on the PC, the app name opens a list to pick which one to control.
+        // The app name opens a list of the players on the PC, to pick which one to control.
         JSONArray list = r.optJSONArray("players");
         players = list == null ? new JSONArray() : list;
         Icon chevron = null;
-        if (players.length() > 1) {
+        if (players.length() > 0) {
             chevron = new Icon(Icon.Kind.CHEVRON, Ui.ACCENT);
             chevron.setBounds(0, 0, Ui.dp(getContext(), 12), Ui.dp(getContext(), 12));
         }
         source.setCompoundDrawables(null, null, chevron, null);
-        source.setClickable(players.length() > 1);
+        source.setClickable(players.length() > 0);
         playing = r.optBoolean("playing");
         play.setImageDrawable(new Icon(playing ? Icon.Kind.PAUSE : Icon.Kind.PLAY, Ui.TEXT));
         play.setContentDescription(playing ? "Pause" : "Play");
@@ -302,7 +306,7 @@ final class MediaPanel extends LinearLayout {
     }
 
     private void choosePlayer() {
-        if (players.length() < 2) return;
+        if (players.length() == 0) return;
         final String[] names = new String[players.length()];
         for (int i = 0; i < players.length(); i++) {
             JSONObject p = players.optJSONObject(i);
@@ -323,6 +327,10 @@ final class MediaPanel extends LinearLayout {
     private static String appLabel(String app) {
         String a = app.toLowerCase();
         if (a.contains("spotify")) return "Spotify";
+        // Windows names some apps by an id instead of a name. Firefox uses 308046B0AF4A39CB.
+        if (a.contains("308046b0af4a39cb") || a.contains("firefox")) return "Firefox";
+        if (a.contains("msedge")) return "Edge";
+        if (a.contains("chrome")) return "Chrome";
         if (a.length() == 0) return "";
         int dot = app.lastIndexOf('.');
         return dot >= 0 && dot < app.length() - 1 ? app.substring(dot + 1) : app;
