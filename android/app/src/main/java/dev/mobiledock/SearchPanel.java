@@ -84,7 +84,9 @@ final class SearchPanel extends LinearLayout {
                 typeOnPc(field.getText().toString());
             }
         });
-        top.addView(type, glp);
+        // Their own row, so the search box keeps its width and nothing is cut off at large text.
+        LinearLayout typing = Ui.row(c);
+        typing.addView(type, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
         // Enter on the PC: sends a chat message, or starts a new line in Word.
         Button enter = Ui.button(c, "Enter");
         enter.setOnClickListener(new OnClickListener() {
@@ -93,8 +95,9 @@ final class SearchPanel extends LinearLayout {
                 client.request("input.key", DockClient.args("key", "enter", "mods", new JSONArray()), failed());
             }
         });
-        top.addView(enter, glp);
+        typing.addView(enter, glp);
         addView(top, Ui.fillWidth(c, 4));
+        addView(typing, Ui.fillWidth(c, 4));
 
         HorizontalScrollView scroll = new HorizontalScrollView(c);
         scroll.setHorizontalScrollBarEnabled(false);
