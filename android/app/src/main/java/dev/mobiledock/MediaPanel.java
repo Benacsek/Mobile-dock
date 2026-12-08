@@ -1,6 +1,8 @@
 package dev.mobiledock;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
@@ -13,6 +15,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -31,6 +34,7 @@ final class MediaPanel extends LinearLayout {
     private double position, duration;
     private long positionAt;
     private String artId = "";
+    private JSONArray players = new JSONArray();
 
     private final Runnable poll = new Runnable() {
         @Override
@@ -74,6 +78,13 @@ final class MediaPanel extends LinearLayout {
         top.addView(heading);
         top.addView(Ui.spacer(c));
         source = Ui.strong(c, "", 15, Ui.ACCENT);
+        source.setCompoundDrawablePadding(Ui.dp(c, 6));
+        source.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                choosePlayer();
+            }
+        });
         top.addView(source);
         left.addView(top, Ui.fillWidth(c, 0));
 
@@ -247,6 +258,16 @@ final class MediaPanel extends LinearLayout {
         artist.setText(t.length() == 0 ? "Start music on the PC" : r.optString("artist"));
         album.setText(r.optString("album"));
         source.setText(appLabel(r.optString("app")));
+        // With two or more players on the PC, the app name opens a list to pick which one to control.
+        JSONArray list = r.optJSONArray("players");
+        players = list == null ? new JSONArray() : list;
+        Icon chevron = null;
+        if (players.length() > 1) {
+            chevron = new Icon(Icon.Kind.CHEVRON, Ui.ACCENT);
+            chevron.setBounds(0, 0, Ui.dp(getContext(), 12), Ui.dp(getContext(), 12));
+        }
+        source.setCompoundDrawables(null, null, chevron, null);
+        source.setClickable(players.length() > 1);
         playing = r.optBoolean("playing");
         play.setImageDrawable(new Icon(playing ? Icon.Kind.PAUSE : Icon.Kind.PLAY, Ui.TEXT));
         play.setContentDescription(playing ? "Pause" : "Play");
@@ -278,6 +299,25 @@ final class MediaPanel extends LinearLayout {
             if (id.length() == 0) setArt(null);
             else loadArt(id);
         }
+    }
+
+    private void choosePlayer() {
+        if (players.length() < 2) return;
+        final String[] names = new String[players.length()];
+        for (int i = 0; i < players.length(); i++) {
+            JSONObject p = players.optJSONObject(i);
+            String t = p.optString("title");
+            names[i] = appLabel(p.optString("app")) + (t.length() > 0 ? ": " + t : "")
+                    + (p.optBoolean("playing") ? ", playing" : ", paused");
+        }
+        new AlertDialog.Builder(getContext()).setTitle("Control which player?")
+                .setItems(names, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        JSONObject p = players.optJSONObject(which);
+                        if (p != null) send("media.pick", DockClient.args("player", p.optString("id")));
+                    }
+                }).show();
     }
 
     private static String appLabel(String app) {

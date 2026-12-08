@@ -49,7 +49,12 @@ final class Demo {
         } else if ("media.status".equals(cmd)) {
             r.put("title", "Midnight City").put("artist", "M83").put("album", "Hurry Up, We're Dreaming")
                     .put("playing", true).put("position", 94).put("duration", 243).put("shuffle", false)
-                    .put("repeat", "all").put("art_id", "demo-art").put("app", "Spotify");
+                    .put("repeat", "all").put("art_id", "demo-art").put("app", "Spotify")
+                    .put("player", "Spotify.exe#0").put("players", new JSONArray()
+                            .put(new JSONObject().put("id", "Spotify.exe#0").put("app", "Spotify")
+                                    .put("title", "Midnight City").put("playing", true))
+                            .put(new JSONObject().put("id", "Chrome#0").put("app", "Chrome")
+                                    .put("title", "Movie night").put("playing", false)));
         } else if ("media.art".equals(cmd)) {
             r.put("art", art());
         } else if ("pads.list".equals(cmd)) {

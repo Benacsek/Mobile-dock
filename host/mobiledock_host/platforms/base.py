@@ -27,12 +27,43 @@ class PlatformError(Exception):
     """Shown to the user on the phone."""
 
 
+class PlayerChoice:
+    """Which media player the dock controls, for Windows and Linux alike.
+
+    A player that starts playing takes over, so a new video wins. When everything is paused,
+    the last player stays, so Play resumes the paused movie instead of the music.
+    The phone can pick a player. That pick lasts until another player starts playing.
+    """
+
+    def __init__(self):
+        self.chosen: str | None = None
+        self._was_playing: set[str] = set()
+
+    def pick(self, players: list[tuple[str, bool]]) -> str | None:
+        """players: (id, playing) in order of preference, Spotify first. Returns the id to control."""
+        ids = [pid for pid, _ in players]
+        playing = [pid for pid, on in players if on]
+        started = [pid for pid in playing if pid not in self._was_playing]
+        self._was_playing = set(playing)
+        if started and self.chosen not in started:
+            self.chosen = started[0]
+        elif self.chosen not in ids:
+            self.chosen = playing[0] if playing else (ids[0] if ids else None)
+        return self.chosen
+
+    def choose(self, player_id: str, ids: list[str]) -> None:
+        if player_id not in ids:
+            raise PlatformError("That player has closed")
+        self.chosen = player_id
+
+
 class Platform:
     name = "unknown"
 
     def __init__(self):
         self._recorder: subprocess.Popen | None = None
         self._recording_path: Path | None = None
+        self._player = PlayerChoice()
 
     # Apps
     def list_apps(self) -> list[dict]:
@@ -48,9 +79,14 @@ class Platform:
     def media_status(self) -> dict:
         """title, artist, album, playing, position, duration (seconds), shuffle, repeat, art_id.
 
+        Also players, a list of {id, app, title, playing}, and player, the id being controlled.
         Missing keys mean the player does not report them.
         """
         return {}
+
+    def media_pick(self, player_id: str) -> None:
+        """Controls this player from now on, until another one starts playing."""
+        raise PlatformError("Choosing a player is not supported here")
 
     def media_art(self) -> bytes | None:
         """Album art of the current track as PNG or JPEG bytes."""

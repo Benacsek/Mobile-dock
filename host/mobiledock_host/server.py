@@ -267,7 +267,7 @@ class Session:
 class DockServer:
     SLOW = {"search.run", "search.icon", "pad.run", "mixer.list", "mixer.set", "volume.get", "volume.set", "clipboard.get_text", "clipboard.set_text", "host.info",
             "update.refresh", "system", "apps.available", "apps.launch", "apps.pin", "apps.icon", "screenshot", "record.start", "record.stop",
-            "media", "media.status", "media.art", "media.seek", "media.jump", "media.shuffle", "media.repeat", "update.chunk"}
+            "media", "media.status", "media.art", "media.seek", "media.jump", "media.shuffle", "media.repeat", "media.pick", "update.chunk"}
 
     def __init__(self, config: Config, platform: Platform, notify: Callable[[str, str], None] | None = None):
         self.config = config
@@ -599,6 +599,12 @@ class DockServer:
             return pf.media_status()
         if cmd == "media.repeat":
             pf.media_repeat()
+            return pf.media_status()
+        if cmd == "media.pick":
+            player = str(msg.get("player", ""))
+            if not 0 < len(player) <= 300:
+                raise PlatformError("Unknown player")
+            pf.media_pick(player)
             return pf.media_status()
         if cmd == "system":
             action = str(msg.get("action", ""))

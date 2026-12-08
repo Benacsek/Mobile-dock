@@ -20,6 +20,8 @@ mobile-dock-host
 
 The `windows-media` extra powers Now playing on the phone: album art, progress, seek, shuffle and repeat. The .exe includes it. Media keys work without it.
 
+Now playing controls the player that last started playing. A paused player stays selected, so the PC app no longer falls back to Spotify when you pause a video. The phone can list every open player and pick one. On Linux this uses `playerctl`.
+
 ### First run
 
 1. Windows Firewall asks about network access. Allow it on private networks only.

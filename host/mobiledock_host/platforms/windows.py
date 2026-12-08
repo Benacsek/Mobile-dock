@@ -100,27 +100,39 @@ class BITMAPINFOHEADER(ctypes.Structure):
     ]
 
 
-def pick_session(manager):
-    """The player to control: one that is playing, so a paused Spotify does not hide a YouTube video.
+def _session_playing(s) -> bool:
+    try:
+        return int(s.get_playback_info().playback_status) == 4  # GlobalSystemMediaTransportControlsPlaybackStatus.PLAYING
+    except Exception:  # noqa: BLE001 - a session can close while we look at it
+        return False
 
-    With several playing, Spotify wins, since the dock is often used for music. With none playing,
-    a paused Spotify, then whatever Windows itself shows as current.
+
+def media_sessions(manager) -> list[tuple[str, object]]:
+    """Every player as (id, session), Spotify first, then the one Windows shows as current.
+
+    The id is the app id plus a number, so two Chrome tabs with video stay apart.
     """
-    sessions = list(manager.get_sessions())
+    seen: dict[str, int] = {}
+    pairs = []
+    for s in manager.get_sessions():
+        app = s.source_app_user_model_id or ""
+        pairs.append((f"{app}#{seen.get(app, 0)}", s))
+        seen[app] = seen.get(app, 0) + 1
+    current = manager.get_current_session()
+    current_app = current.source_app_user_model_id if current is not None else None
 
-    def playing(s) -> bool:
-        try:
-            return int(s.get_playback_info().playback_status) == 4  # GlobalSystemMediaTransportControlsPlaybackStatus.PLAYING
-        except Exception:  # noqa: BLE001 - a session can close while we look at it
-            return False
+    def rank(pair) -> int:
+        app = (pair[1].source_app_user_model_id or "")
+        return 0 if "spotify" in app.lower() else 1 if app == current_app else 2
 
-    def is_spotify(s) -> bool:
-        return "spotify" in (s.source_app_user_model_id or "").lower()
+    return sorted(pairs, key=rank)
 
-    now_playing = [s for s in sessions if playing(s)]
-    if now_playing:
-        return next((s for s in now_playing if is_spotify(s)), now_playing[0])
-    return next((s for s in sessions if is_spotify(s)), None) or manager.get_current_session()
+
+def pick_session(manager, choice):
+    """The player to control. See PlayerChoice: a player that starts playing takes over, a paused one stays."""
+    pairs = media_sessions(manager)
+    chosen = choice.pick([(pid, _session_playing(s)) for pid, s in pairs])
+    return next((s for pid, s in pairs if pid == chosen), None), pairs
 
 
 def _audio_init() -> None:
@@ -268,7 +280,8 @@ class WindowsPlatform(Platform):
 
         async def go():
             manager = await Manager.request_async()
-            return None if (session := pick_session(manager)) is None else await fn(session)
+            session, self._media_pairs = pick_session(manager, self._player)
+            return None if session is None else await fn(session)
 
         try:
             return asyncio.run(asyncio.wait_for(go(), 4))
@@ -320,9 +333,24 @@ class WindowsPlatform(Platform):
             if props.thumbnail is not None:
                 status["art_id"] = hashlib.sha1(
                     f"{status['title']}|{status['artist']}|{status['album']}".encode()).hexdigest()[:16]
+            status["player"] = self._player.chosen
+            status["players"] = []
+            for pid, other in self._media_pairs:
+                try:
+                    other_title = (await other.try_get_media_properties_async()).title or ""
+                except Exception:  # noqa: BLE001 - a session can close while we look at it
+                    other_title = ""
+                status["players"].append({"id": pid, "app": (other.source_app_user_model_id or "").split("!")[0],
+                                          "title": other_title, "playing": _session_playing(other)})
             return status
 
         return self._media_run(query) or {}
+
+    def media_pick(self, player_id: str) -> None:
+        async def ids(_s):
+            return [pid for pid, _ in self._media_pairs]
+
+        self._player.choose(player_id, self._media_run(ids) or [])
 
     def media_art(self) -> bytes | None:
         async def art(s):

@@ -4,6 +4,11 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.11
+
+- Now playing: pausing a video or movie no longer switches the phone back to your music. The paused player stays, so Play resumes it. When a different player starts playing, the phone follows it.
+- Now playing: with two or more players open on the PC, tap the app name at the top to pick which one to play and pause.
+
 ## 2.6.10
 
 - Sharing: select several photos in the gallery and share them to Mobile Dock. After you confirm, they all go to Downloads/Mobile Dock on the PC, one after another.

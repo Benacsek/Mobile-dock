@@ -75,12 +75,13 @@ Requests are JSON with `t` and an optional numeric `id`. If `id` is present, the
 | apps.launch | app | |
 | apps.icon | app | png (base64, empty when there is none) |
 | media | action: play_pause, next, prev, vol_up, vol_down, mute | title, artist, playing |
-| media.status | | title, artist, album, playing, position, duration, shuffle, repeat, art_id, app |
+| media.status | | title, artist, album, playing, position, duration, shuffle, repeat, art_id, app, player (the id being controlled), players: [{id, app, title, playing}] |
 | media.art | | art (base64 PNG or JPEG) |
 | media.seek | position (seconds) | same as media.status |
 | media.jump | seconds (-60 to 60, the buttons send -5 and 5) | same as media.status |
 | media.shuffle | | same as media.status |
 | media.repeat | | same as media.status. Cycles off, all, one. |
+| media.pick | player (an id from players) | same as media.status. Controls that player until another one starts playing. |
 | perf | | cpu, cores, cpu_name, cpu_mhz, ram_used, ram_total, gpu, gpu_name, vram_used, vram_total, gpu_temp, net_down, net_up, disk_read, disk_write (bytes per second), procs: [{name, cpu, mem}]. Missing keys are not available. |
 | context | | app, title, pad |
 | pads.list | | pads: [{id, name, tiles: [{label}]}], context |

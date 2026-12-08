@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mobiledock_host import protocol as p  # noqa: E402
 from mobiledock_host.config import Config  # noqa: E402
-from mobiledock_host.platforms.base import Platform  # noqa: E402
+from mobiledock_host.platforms.base import Platform, PlatformError  # noqa: E402
 from mobiledock_host.server import DockServer  # noqa: E402
 
 
@@ -411,6 +411,7 @@ def test_media_jump(server):
 
 def test_windows_picks_the_playing_player():
     from mobiledock_host.platforms import windows
+    from mobiledock_host.platforms.base import PlayerChoice
 
     class Info:
         def __init__(self, status):
@@ -433,9 +434,67 @@ def test_windows_picks_the_playing_player():
         def get_current_session(self):
             return self.sessions[-1] if self.sessions else None
 
+    def pick(manager, choice=None):
+        return windows.pick_session(manager, choice or PlayerChoice())[0]
+
     spotify_paused, chrome_playing = Session("Spotify.exe", 5), Session("Chrome", 4)
-    assert windows.pick_session(Manager(spotify_paused, chrome_playing)) is chrome_playing  # the YouTube case
+    assert pick(Manager(spotify_paused, chrome_playing)) is chrome_playing  # the YouTube case
     spotify_playing = Session("Spotify.exe", 4)
-    assert windows.pick_session(Manager(chrome_playing, spotify_playing)) is spotify_playing  # both play: music
-    assert windows.pick_session(Manager(Session("Chrome", 5), spotify_paused)) is spotify_paused  # none play
-    assert windows.pick_session(Manager()) is None
+    assert pick(Manager(chrome_playing, spotify_playing)) is spotify_playing  # both start: music
+    assert pick(Manager(Session("Chrome", 5), spotify_paused)) is spotify_paused  # none play
+    assert pick(Manager()) is None
+
+    # The movie is paused: it stays, and Play does not start the paused music.
+    choice = PlayerChoice()
+    movie, music = Session("Chrome", 4), Session("Spotify.exe", 5)
+    manager = Manager(music, movie)
+    assert pick(manager, choice) is movie
+    movie.status = 5
+    assert pick(manager, choice) is movie
+    # Two tabs from the same app get their own ids.
+    ids = [pid for pid, _ in windows.media_sessions(Manager(Session("Chrome", 5), Session("Chrome", 5)))]
+    assert ids == ["Chrome#0", "Chrome#1"]
+
+
+def test_player_choice_follows_new_video_and_keeps_paused_one():
+    from mobiledock_host.platforms.base import PlayerChoice
+
+    choice = PlayerChoice()
+    assert choice.pick([]) is None
+    assert choice.pick([("spotify", False), ("movie", True)]) == "movie"
+    assert choice.pick([("spotify", False), ("movie", False)]) == "movie"  # paused: the movie stays
+    assert choice.pick([("spotify", True), ("movie", False)]) == "spotify"  # music starts: it takes over
+    assert choice.pick([("spotify", True), ("movie", False), ("video", True)]) == "video"  # a new video wins
+    choice.choose("movie", ["spotify", "movie", "video"])  # picked on the phone
+    assert choice.pick([("spotify", True), ("movie", False), ("video", True)]) == "movie"  # the pick stays
+    assert choice.pick([("spotify", True), ("movie", False), ("video", False)]) == "movie"
+    assert choice.pick([("spotify", True), ("movie", False), ("video", True)]) == "video"  # until one starts
+    assert choice.pick([("spotify", False)]) == "spotify"  # the chosen player closed
+    with pytest.raises(PlatformError):
+        choice.choose("gone", ["spotify"])
+
+
+def test_media_pick(server):
+    picked = []
+    server.platform.media_pick = lambda player: picked.append(player)
+    server.platform.media_status = lambda: {"title": "Movie", "player": "Chrome#0",
+                                            "players": [{"id": "Chrome#0", "app": "Chrome", "title": "Movie",
+                                                         "playing": False}]}
+    channel, _ = pair(server, server.pairing.start())
+    reply = call(channel, "media.pick", 1, player="Chrome#0")
+    assert reply["ok"] and reply["player"] == "Chrome#0" and picked == ["Chrome#0"]
+    assert call(channel, "media.pick", 2, player="")["ok"] is False
+    assert call(channel, "media.pick", 3, player="x" * 301)["ok"] is False
+
+
+def test_linux_lists_players_spotify_first(monkeypatch):
+    import subprocess
+
+    from mobiledock_host.platforms import linux
+
+    out = "chromium.instance42\tPaused\tMovie\nspotify\tPlaying\tSong\nbroken line\n"
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=out))
+    assert linux.media_players() == [
+        {"id": "spotify", "app": "spotify", "title": "Song", "playing": True},
+        {"id": "chromium.instance42", "app": "chromium", "title": "Movie", "playing": False},
+    ]

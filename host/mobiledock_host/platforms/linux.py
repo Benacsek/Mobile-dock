@@ -51,21 +51,21 @@ KEY_NAMES = {
 }
 
 
-def _playerctl() -> list[str]:
-    """playerctl aimed at the player that is playing, so a paused Spotify does not hide a browser video.
-
-    Spotify wins when several play. With none playing it falls back to Spotify, then any player.
-    """
+def media_players() -> list[dict]:
+    """Every MPRIS player as {id, app, title, playing}, Spotify first."""
     try:
-        out = subprocess.run(["playerctl", "--all-players", "status", "--format", "{{playerName}}\t{{status}}"],
+        out = subprocess.run(["playerctl", "--all-players", "status", "--format",
+                              "{{playerInstance}}\t{{status}}\t{{title}}"],
                              capture_output=True, text=True, timeout=3).stdout
     except (OSError, subprocess.TimeoutExpired):
-        return PLAYERCTL
-    playing = [line.split("\t")[0] for line in out.splitlines() if line.endswith("\tPlaying")]
-    if not playing:
-        return PLAYERCTL
-    name = next((p for p in playing if p.startswith("spotify")), playing[0])
-    return ["playerctl", f"--player={name}"]
+        return []
+    players = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3 and parts[0]:
+            players.append({"id": parts[0], "app": parts[0].split(".")[0], "title": parts[2],
+                            "playing": parts[1] == "Playing"})
+    return sorted(players, key=lambda p: not p["id"].startswith("spotify"))
 
 
 def _run(cmd: list[str], timeout: float = 5) -> str:
@@ -162,11 +162,20 @@ class LinuxPlatform(Platform):
 
     # Media ----------------------------------------------------------------
 
+    def _playerctl(self) -> list[str]:
+        """playerctl aimed at the player PlayerChoice picks: a new video wins, a paused one stays."""
+        self._players = media_players()
+        chosen = self._player.pick([(p["id"], p["playing"]) for p in self._players])
+        return ["playerctl", f"--player={chosen}"] if chosen else PLAYERCTL
+
+    def media_pick(self, player_id: str) -> None:
+        self._player.choose(player_id, [p["id"] for p in media_players()])
+
     def media(self, action: str) -> None:
         if action not in MEDIA_ACTIONS:
             raise PlatformError("Unknown media action")
         if action in ("play_pause", "next", "prev"):
-            _run([*_playerctl(), {"play_pause": "play-pause", "next": "next", "prev": "previous"}[action]])
+            _run([*self._playerctl(), {"play_pause": "play-pause", "next": "next", "prev": "previous"}[action]])
             return
         if shutil.which("wpctl"):
             sink = "@DEFAULT_AUDIO_SINK@"
@@ -184,21 +193,23 @@ class LinuxPlatform(Platform):
             return {}
         fmt = "\t".join(["{{status}}", "{{artist}}", "{{title}}", "{{album}}", "{{mpris:artUrl}}",
                          "{{mpris:length}}", "{{position}}", "{{playerName}}"])
-        parts = _run([*_playerctl(), "metadata", "--format", fmt]).rstrip("\n").split("\t")
+        cmd = self._playerctl()
+        parts = _run([*cmd, "metadata", "--format", fmt]).rstrip("\n").split("\t")
         if len(parts) != 8:
             return {}
         status, artist, title, album, art, length, position, player = parts
-        out = {"playing": status == "Playing", "artist": artist, "title": title, "album": album, "app": player}
+        out = {"playing": status == "Playing", "artist": artist, "title": title, "album": album, "app": player,
+               "player": self._player.chosen, "players": self._players}
         try:
             if length:
                 out["duration"] = int(length) / 1e6
                 out["position"] = int(position or 0) / 1e6
         except ValueError:
             pass
-        shuffle = _run([*_playerctl(), "shuffle"]).strip()
+        shuffle = _run([*cmd, "shuffle"]).strip()
         if shuffle in ("On", "Off"):
             out["shuffle"] = shuffle == "On"
-        loop = _run([*_playerctl(), "loop"]).strip()
+        loop = _run([*cmd, "loop"]).strip()
         if loop in ("None", "Track", "Playlist"):
             out["repeat"] = {"None": "none", "Track": "track", "Playlist": "list"}[loop]
         if art:
@@ -229,17 +240,17 @@ class LinuxPlatform(Platform):
 
     def media_jump(self, delta: float) -> None:
         # playerctl takes "5+" or "5-" as a relative position.
-        _run([*_playerctl(), "position", f"{abs(delta):.1f}{'+' if delta >= 0 else '-'}"])
+        _run([*self._playerctl(), "position", f"{abs(delta):.1f}{'+' if delta >= 0 else '-'}"])
 
     def media_seek(self, seconds: float) -> None:
-        _run([*_playerctl(), "position", f"{max(0.0, seconds):.1f}"])
+        _run([*self._playerctl(), "position", f"{max(0.0, seconds):.1f}"])
 
     def media_shuffle(self) -> None:
-        _run([*_playerctl(), "shuffle", "Toggle"])
+        _run([*self._playerctl(), "shuffle", "Toggle"])
 
     def media_repeat(self) -> None:
-        current = _run([*_playerctl(), "loop"]).strip()
-        _run([*_playerctl(), "loop", {"None": "Playlist", "Playlist": "Track"}.get(current, "None")])
+        current = _run([*self._playerctl(), "loop"]).strip()
+        _run([*self._playerctl(), "loop", {"None": "Playlist", "Playlist": "Track"}.get(current, "None")])
 
     # Foreground app and clipboard ------------------------------------------
 
