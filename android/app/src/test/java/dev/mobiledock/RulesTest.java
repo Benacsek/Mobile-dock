@@ -14,6 +14,8 @@ public class RulesTest {
         assertArrayEquals(new Object[] {1, "lo "}, Rules.liveEdit("helo", "hello "));  // autocorrect
         assertArrayEquals(new Object[] {1, ""}, Rules.liveEdit("hi!", "hi"));  // Backspace
         assertArrayEquals(new Object[] {0, ""}, Rules.liveEdit("same", "same"));
+        assertArrayEquals(new Object[] {0, "\nb"}, Rules.liveEdit("a", "a\nb"));  // New line, then a letter
+        assertArrayEquals(new Object[] {2, ""}, Rules.liveEdit("a\nb", "a"));  // the line break is one Backspace
         assertArrayEquals(new Object[] {1, "\ud83d\ude03"}, Rules.liveEdit("a\ud83d\ude00", "a\ud83d\ude03"));  // one emoji
     }
 

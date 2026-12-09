@@ -67,7 +67,7 @@ final class SearchPanel extends LinearLayout {
         field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int action, KeyEvent e) {
-                if (live) enter();  // Go sends the chat message, as Enter would on the PC
+                if (live) enter();  // only on keyboards that still show Go. Return makes a new line in Live.
                 else run(field.getText().toString(), chosen);
                 return true;
             }
@@ -86,7 +86,8 @@ final class SearchPanel extends LinearLayout {
                 if (live && !ignore) mirror(s.toString());
             }
         });
-        top.addView(field, new LayoutParams(0, Ui.dp(c, 44), 1f));
+        // Live mode grows the box to 4 lines, so earlier lines of a message stay in view.
+        top.addView(field, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         go = Ui.accentButton(c, "Search");
         go.setOnClickListener(new OnClickListener() {
             @Override
@@ -125,8 +126,8 @@ final class SearchPanel extends LinearLayout {
             public void onClick(View v) {
                 JSONArray shift = new JSONArray().put("shift");
                 if (live) {
-                    client.fire("input.key", DockClient.args("key", "enter", "mods", shift));
-                    clearBox();  // the next line starts fresh, as after Enter
+                    // A line break in the box. mirror() turns it into Shift+Enter on the PC.
+                    field.getText().insert(field.getSelectionEnd() < 0 ? field.length() : field.getSelectionEnd(), "\n");
                 } else {
                     client.request("input.key", DockClient.args("key", "enter", "mods", shift), failed());
                 }
@@ -341,19 +342,39 @@ final class SearchPanel extends LinearLayout {
         live = on;
         prefs.edit().putBoolean(PREF_LIVE, on).commit();
         if (liveSwitch.isOn() != on) liveSwitch.set(on, false);
+        // Live: several lines, and the phone keyboard's return key starts a new line like New line does.
+        field.setSingleLine(!on);
+        field.setInputType(on ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES : InputType.TYPE_CLASS_TEXT);
+        field.setMaxLines(on ? 4 : 1);
+        int pad = on ? Ui.dp(getContext(), 10) : 0;
+        field.setPadding(Ui.dp(getContext(), 14), pad, Ui.dp(getContext(), 14), pad);
         go.setVisibility(on ? GONE : VISIBLE);
         type.setVisibility(on ? GONE : VISIBLE);
         field.setHint(on ? "Live: what you write appears on the PC" : "Search on the PC, or w Eiffel Tower");
         clearBox();  // text written before is not on the PC, so live starts from an empty box
     }
 
+    /** CI only: sample text in the box, not sent anywhere, to picture Live with two lines. */
+    void demoText(String text) {
+        ignore = true;
+        field.setText(text);
+        ignore = false;
+    }
+
+    /** Sends what changed. A line break goes as Shift+Enter, which starts a new line in a chat without sending. */
     private void mirror(String now) {
-        Object[] edit = Rules.liveEdit(sent, Rules.forTyping(now));
+        if (now.length() > 2000) now = now.substring(0, 2000);
+        Object[] edit = Rules.liveEdit(sent, now);
         for (int i = 0; i < (Integer) edit[0]; i++) {
             client.fire("input.key", DockClient.args("key", "backspace", "mods", new JSONArray()));
         }
-        if (((String) edit[1]).length() > 0) client.fire("input.text", DockClient.args("text", edit[1]));
-        sent = Rules.forTyping(now);
+        String[] lines = ((String) edit[1]).split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            if (i > 0) client.fire("input.key", DockClient.args("key", "enter", "mods", new JSONArray().put("shift")));
+            if (lines[i].length() > 0) client.fire("input.text", DockClient.args("text", lines[i]));
+        }
+        sent = now;
     }
 
     /** Enter on the PC, then a fresh box: the line is sent or finished there. */
