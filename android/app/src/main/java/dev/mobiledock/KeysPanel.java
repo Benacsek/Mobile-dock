@@ -43,7 +43,7 @@ final class KeysPanel extends LinearLayout {
         page.addView(columns);
 
         // The arrows sit in an upside-down T under the other keys, like on a real keyboard.
-        left.addView(Ui.header(c, "Keys"));
+        left.addView(topHeader(c, "Keys"));
         grid(c, left, 3, new View[] {
             key(c, "Esc", "esc"), key(c, "Tab", "tab"), key(c, "Enter", "enter"),
             key(c, "Backspace", "backspace"), key(c, "Delete", "delete"), key(c, "Home", "home"),
@@ -52,11 +52,11 @@ final class KeysPanel extends LinearLayout {
             arrow(c, "←", "left", "Left"), arrow(c, "↓", "down", "Down"), arrow(c, "→", "right", "Right"),
         });
 
-        right.addView(Ui.header(c, "Function keys"));
+        right.addView(topHeader(c, "Function keys"));
         View[] fkeys = new View[12];
         for (int i = 0; i < 12; i++) fkeys[i] = key(c, "F" + (i + 1), "f" + (i + 1));
         grid(c, right, 4, fkeys);
-        right.addView(Ui.header(c, "Hold for the next key"));
+        right.addView(Ui.header(c, "Modifier keys"));
         Button win = modButton(c, "Win", "meta");
         win.setContentDescription("Windows or Super key");
         grid(c, right, 4, new View[] {modButton(c, "Ctrl", "ctrl"), modButton(c, "Alt", "alt"),
@@ -71,6 +71,36 @@ final class KeysPanel extends LinearLayout {
         View[] cuts = new View[shortcuts.length];
         for (int i = 0; i < shortcuts.length; i++) cuts[i] = shortcut(c, shortcuts[i]);
         grid(c, page, 5, cuts);
+    }
+
+    /** A header at the top of a column. The switch above already leaves a gap, so it needs less room on top. */
+    private static View topHeader(Context c, String s) {
+        View h = Ui.header(c, s);
+        h.setPadding(h.getPaddingLeft(), Ui.dp(c, 4), h.getPaddingRight(), h.getPaddingBottom());
+        return h;
+    }
+
+    /**
+     * Makes a label smaller when it does not fit its key, as on a small phone or with large text,
+     * so "Backspace" stays whole instead of ending in "…".
+     */
+    private static Button fit(final Button b) {
+        b.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int bottom, int ol, int ot, int or, int ob) {
+                float room = b.getWidth() - b.getPaddingLeft() - b.getPaddingRight();
+                float need = b.getPaint().measureText(b.getText().toString());
+                if (room <= 0 || need <= room) return;
+                final float px = b.getTextSize() * room / need * 0.97f;
+                b.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
+                    }
+                });
+            }
+        });
+        return b;
     }
 
     /** Rows of equal cells with 8 dp gaps. A null leaves its cell empty. The last row is filled with empty cells. */
@@ -98,7 +128,7 @@ final class KeysPanel extends LinearLayout {
     }
 
     private Button key(Context c, String label, final String name) {
-        Button b = Ui.keyButton(c, label);
+        Button b = fit(Ui.keyButton(c, label));
         b.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -118,7 +148,7 @@ final class KeysPanel extends LinearLayout {
 
     /** Ctrl, Alt, Shift or Win: tap it, then a key. It lights up in the accent color until then. */
     private Button modButton(Context c, String label, final String name) {
-        final Button b = Ui.keyButton(c, label);
+        final Button b = fit(Ui.keyButton(c, label));
         b.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -132,7 +162,7 @@ final class KeysPanel extends LinearLayout {
     }
 
     private Button shortcut(Context c, final String[] s) {
-        Button b = Ui.keyButton(c, s[0]);
+        Button b = fit(Ui.keyButton(c, s[0]));
         b.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {

@@ -6,7 +6,7 @@ The notes under the newest version show once in both apps after they update.
 
 ## 2.6.20
 
-- Touch: the Keyboard tab is now Functions. F1 to F12, Esc, Tab, Enter, Backspace, Delete, Home, End, Page up, Page down, the arrow keys, Ctrl, Alt, Shift, Win and the shortcuts all fit on one screen in a tidy grid. The typing box is gone: type on the Search page, under Type.
+- Touch: the Keyboard tab is now Functions. F1 to F12, Esc, Tab, Enter, Backspace, Delete, Home, End, Page up, Page down, the arrow keys, Ctrl, Alt, Shift and Win fit on one screen in a tidy grid. Scroll down for the shortcuts, such as Copy and Paste. The typing box is gone: type on the Search page, under Type.
 
 ## 2.6.19
 
