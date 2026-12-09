@@ -4,6 +4,12 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.23
+
+- Type: an empty PC box no longer shows its gray hint on the phone, such as Spotify's "What do you want to play?".
+- Type: when the browser fills in the rest of an address from your history, the phone keeps only what you typed. Typing on goes over the suggestion, as on the PC.
+- Type: the line above the box names just the app, such as "Typing in Spotify". Firefox's address bar stays one way, so the "OBJ" mark no longer shows.
+
 ## 2.6.22
 
 - Type works both ways on Windows. Open Type and the phone box shows the text already in the PC's search or chat box. Type or delete on the PC and the phone box follows. Edit on the phone, in the middle too, and only those letters change on the PC. A line above the box names the PC box and says whether it syncs both ways.

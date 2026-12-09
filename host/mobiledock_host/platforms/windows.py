@@ -813,17 +813,31 @@ class WindowsPlatform(Platform):
         found = el.GetCurrentPattern(UIA_TEXT_PATTERN)
         return found.QueryInterface(mod.IUIAutomationTextPattern) if found else None
 
+    def _suggestion(self, pattern, doc) -> str:
+        """The part a browser filled in and selected after what you typed, or "" when there is none."""
+        from ..typesync import MAX_TEXT
+
+        sel = pattern.GetSelection()
+        if not sel or sel.Length != 1:
+            return ""
+        r = sel.GetElement(0)
+        # Selected up to the end of the box, but not from its start, which would be Select all.
+        if r.CompareEndpoints(UIA_END, doc, UIA_END) != 0 or r.CompareEndpoints(UIA_START, doc, UIA_START) == 0:
+            return ""
+        return r.GetText(MAX_TEXT * 2) or ""
+
     def read_field(self) -> dict | None:
-        from ..typesync import MAX_TEXT, normalize
+        from ..typesync import MAX_TEXT, normalize, pick_text
 
         mod, ua = self._uia()
         el = ua.GetFocusedElement()
         if not el or el.CurrentControlType not in TEXT_CONTROLS:
             return None
+        # The app's name only. The box's own name is often its gray hint, which reads badly on the phone.
         app = (self.foreground().get("app") or "")
         if app.lower().endswith(".exe"):
             app = app[:-4]
-        label = ", ".join(x for x in (app, (el.CurrentName or "").strip()) if x)
+        label = app[:1].upper() + app[1:]
         if el.CurrentIsPassword:
             return {"text": None, "name": label, "password": True, "can_select": False}
         value = el.GetCurrentPattern(UIA_VALUE_PATTERN)
@@ -832,14 +846,18 @@ class WindowsPlatform(Platform):
         value = value.QueryInterface(mod.IUIAutomationValuePattern)
         if value.CurrentIsReadOnly:
             return None  # a web page or a read-only box: not a place to type
-        text = value.CurrentValue
+        doc = suggestion = None
         pattern = self._text_pattern(mod, el)
         if pattern:
-            text = pattern.DocumentRange.GetText(MAX_TEXT * 2)
-        return {"text": normalize(text or ""), "name": label, "password": False, "can_select": bool(pattern)}
+            whole = pattern.DocumentRange
+            doc = normalize(whole.GetText(MAX_TEXT * 2) or "")
+            suggestion = normalize(self._suggestion(pattern, whole))
+        hints = tuple(x.strip() for x in (el.CurrentName or "", el.CurrentHelpText or "") if x.strip())
+        text, can_select = pick_text(normalize(value.CurrentValue or ""), doc, hints, suggestion or "")
+        return {"text": text, "name": label, "password": False, "can_select": can_select}
 
     def replace_text(self, start: int, end: int, text: str) -> bool:
-        from ..typesync import MAX_TEXT, raw_index
+        from ..typesync import MAX_TEXT, normalize, raw_index
 
         mod, ua = self._uia()
         el = ua.GetFocusedElement()
@@ -847,8 +865,12 @@ class WindowsPlatform(Platform):
         if not pattern:
             return False
         doc = pattern.DocumentRange
-        raw = doc.GetText(MAX_TEXT * 2)
+        raw = doc.GetText(MAX_TEXT * 2) or ""
         a, b = raw_index(raw, start), raw_index(raw, end)
+        # A filled-in address after the typed text goes with an edit at the end, as typing over it does.
+        tail = self._suggestion(pattern, doc)
+        if tail and raw.endswith(tail) and end == len(normalize(raw[: len(raw) - len(tail)])):
+            b = len(raw)
         r = doc.Clone()
         r.MoveEndpointByRange(UIA_END, r, UIA_START)  # an empty range at the start of the box
         r.MoveEndpointByUnit(UIA_END, UIA_CHARACTER, b)

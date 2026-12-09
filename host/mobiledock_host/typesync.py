@@ -54,6 +54,27 @@ def raw_index(raw: str, index: int) -> int:
     return i
 
 
+def pick_text(value: str, doc: str | None, placeholders: tuple[str, ...], suggestion: str) -> tuple[str | None, bool]:
+    """What the box really holds, and whether the phone can edit it in place.
+
+    value is the box's value and doc the text its text pattern reads, if it has one. Both are normalized.
+    - An empty box can read as its gray hint, such as Spotify's "What do you want to play?". The value is then
+      empty, so the hint never reaches the phone.
+    - A browser address bar fills in the rest of an address and selects it. That suggestion is not what you
+      typed, so it is left out.
+    - Firefox reads parts of its box as U+FFFC. That text cannot be trusted, so the box stays one way.
+    """
+    if "\ufffc" in value:
+        return None, False
+    text = value
+    if not text and doc and doc.strip() not in placeholders and "\ufffc" not in doc:
+        text = doc  # an editor that has text but no value, such as some chat boxes
+    can_select = doc is not None and "\ufffc" not in doc and (doc == text or not text or doc == text + suggestion)
+    if suggestion and text.endswith(suggestion) and len(text) > len(suggestion):
+        text = text[: -len(suggestion)]
+    return text, can_select
+
+
 def valid_edit(base: str, start: int, end: int, text: str) -> bool:
     return 0 <= start <= end <= len(base) and len(text) <= MAX_TEXT
 

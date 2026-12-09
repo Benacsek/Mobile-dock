@@ -99,6 +99,7 @@ The phone sets the PC volume from Controls and Now playing. Controls also has on
 While Type is open on the phone, the host reads the text box that has focus on the PC 5 times a second, the same way screen readers do, through Windows UI Automation. The phone box then shows the PC text, and edits on either side show on the other. A phone edit selects just the changed letters in the PC box and types over them.
 
 - Works in boxes that share their text, such as Chrome and Edge, Notepad, the Windows search box and most web chat boxes. Games and apps that draw their own text boxes stay one way: the phone types, but the PC text does not come back.
+- An empty box's gray hint, such as "What do you want to play?", is not sent. Neither is the rest of an address that the browser fills in for you: the phone shows only what you typed. Firefox's address bar stays one way, since it does not share its text reliably.
 - Password boxes are never read. The text is never saved or written to a log, and reading stops when you leave Type.
 - On Linux, Type stays one way for now.
 

@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mobiledock_host.platforms.base import Platform  # noqa: E402
 from mobiledock_host.typesync import (  # noqa: E402
-    BOTH, HIDDEN, MAX_TEXT, NONE, ONE, TypeSync, normalize, raw_index, state_of,
+    BOTH, HIDDEN, MAX_TEXT, NONE, ONE, TypeSync, normalize, pick_text, raw_index, state_of,
 )
 
 
@@ -96,6 +96,28 @@ def test_own_edit_is_not_echoed():
     s.edit(0, 0, "hi", "")
     time.sleep(0.5)
     assert [e for e in phone.got if e.get("e") == "type"] == []
+
+
+def test_gray_hint_of_an_empty_box_is_not_text():
+    # Spotify's empty search box reads as its hint through the text pattern. Its value is empty.
+    hint = "What do you want to play?"
+    assert pick_text("", hint, (hint,), "") == ("", True)
+    assert pick_text("lofi", "lofi", (hint,), "") == ("lofi", True)
+
+
+def test_filled_in_address_is_left_out():
+    # Typed "yo", the browser added "utube.com" and selected it.
+    assert pick_text("youtube.com", "youtube.com", (), "utube.com") == ("yo", True)
+
+
+def test_firefox_object_characters_make_it_one_way():
+    assert pick_text("", "\ufffc", ("Search",), "") == ("", False)
+    assert pick_text("\ufffcx", "\ufffcx", (), "") == (None, False)
+
+
+def test_chat_box_with_text_but_no_value():
+    assert pick_text("", "hello", ("Message #general",), "") == ("hello", True)
+    assert pick_text("", "Message #general", ("Message #general",), "") == ("", True)
 
 
 def test_line_breaks():
