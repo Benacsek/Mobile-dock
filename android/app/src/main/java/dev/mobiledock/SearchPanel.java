@@ -300,7 +300,7 @@ final class SearchPanel extends LinearLayout {
                 Icon.Kind kind = builtin(r.optString("builtin", ""));
                 if (kind != null) {
                     view.setImageDrawable(new Icon(kind, Ui.TEXT));
-                    view.setVisibility(VISIBLE);
+                    reveal(view);
                 }
             }
         });
@@ -316,7 +316,13 @@ final class SearchPanel extends LinearLayout {
 
     private static void show(ImageView view, Bitmap bmp) {
         view.setImageBitmap(bmp);
+        reveal(view);
+    }
+
+    /** Shows the icon and hides the letters under it, which would show through a see-through icon. */
+    private static void reveal(ImageView view) {
         view.setVisibility(VISIBLE);
+        ((FrameLayout) view.getParent()).getChildAt(0).setVisibility(INVISIBLE);
     }
 
     private void run(final String text, String preset) {

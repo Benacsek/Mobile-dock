@@ -77,7 +77,7 @@ final class StatsPanel extends LinearLayout {
         sensors.setSingleLine(true);
         sensors.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sensors.setGravity(Gravity.END);
-        sensors.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
+        sensors.setPadding(Ui.dp(c, 12), 0, 0, 0);
         sensors.setVisibility(GONE);
         // The page name, like the other pages, with the fans to its right.
         LinearLayout header = Ui.pageHeader(c, "Stats");
