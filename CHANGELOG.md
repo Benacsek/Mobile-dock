@@ -4,6 +4,10 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.19
+
+- The phone's navigation buttons hide again after you close the keyboard. Before, they stayed on screen until you left the app.
+
 ## 2.6.18
 
 - Search, Type: a Send button beside the box at the top replaces Enter and New line, so the phone keyboard no longer covers it. The return key on the keyboard still starts a new line.

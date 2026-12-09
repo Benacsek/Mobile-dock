@@ -76,6 +76,20 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         root = new FrameLayout(this);
         root.setBackground(Ui.background(this));
         setContentView(root);
+        // Android shows the navigation buttons while the keyboard is open, and leaves them out after it closes.
+        // The window keeps focus the whole time, so hide them again here, once the keyboard has gone.
+        final View decor = getWindow().getDecorView();
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                android.graphics.Rect seen = new android.graphics.Rect();
+                decor.getWindowVisibleDisplayFrame(seen);
+                int height = decor.getRootView().getHeight();
+                boolean up = height - seen.bottom > height / 4;  // the keyboard covers at least a quarter
+                if (keyboardUp && !up) immersive();
+                keyboardUp = up;
+            }
+        });
         if (Build.VERSION.SDK_INT >= 33) {
             BackCompat.register(this, new Runnable() {
                 @Override
@@ -998,7 +1012,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         Icon.Kind.COMMAND, Icon.Kind.SLIDERS, Icon.Kind.TOUCHPAD, Icon.Kind.CHART};
     private CapturePanel capture;
     private NightView night;
-    private boolean dimmed, swallowGesture, tapPending;
+    private boolean dimmed, swallowGesture, tapPending, keyboardUp;
     private float tapX, tapY;
     private long tapAt;
     private ControlsPanel controls;
