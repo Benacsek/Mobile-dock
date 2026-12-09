@@ -49,7 +49,7 @@ final class SearchPanel extends LinearLayout {
     private static final String HINT_SEARCH = "Search the web or your PC";
     private static final String HINT_TYPE = "Write here. It appears on the PC as you type.";
     // Type mode is always live: the box is mirrored to the PC as you write. sent is what the PC has from us so far.
-    private final LinearLayout mode, top, keys, headRow;
+    private final LinearLayout mode, top, headRow;
     private final View chipScroll, recentScroll;
     private final android.graphics.drawable.Drawable glass;
     private final Button go;
@@ -105,39 +105,20 @@ final class SearchPanel extends LinearLayout {
             }
         });
         top.addView(field, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        // Search in Search mode. Send in Type mode: Enter on the PC, which sends a chat message.
+        // It sits beside the box at the top, so the phone keyboard never covers it.
         go = Ui.accentButton(c, "Search");
         go.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                run(field.getText().toString(), chosen);
+                if (live) enter();
+                else run(field.getText().toString(), chosen);
             }
         });
         LayoutParams glp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44));
         glp.leftMargin = Ui.dp(c, 8);
         top.addView(go, glp);
         addView(top, below(c));
-
-        // Type mode only: Enter sends a chat message or starts a new line in Word.
-        // New line is Shift+Enter, a new line in chats such as Messenger, where Enter sends.
-        keys = Ui.row(c);
-        Button enter = Ui.button(c, "Enter");
-        enter.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                enter();
-            }
-        });
-        keys.addView(enter, Ui.cell(c, 0, 2, Ui.dp(c, 44)));
-        Button newLine = Ui.button(c, "New line");
-        newLine.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // A line break in the box. mirror() turns it into Shift+Enter on the PC.
-                field.getText().insert(field.getSelectionEnd() < 0 ? field.length() : field.getSelectionEnd(), "\n");
-            }
-        });
-        keys.addView(newLine, Ui.cell(c, 1, 2, Ui.dp(c, 44)));
-        addView(keys, below(c));
 
         // Search mode only: the presets, then Recent.
         HorizontalScrollView scroll = new HorizontalScrollView(c);
@@ -345,14 +326,14 @@ final class SearchPanel extends LinearLayout {
     }
 
     /**
-     * Type mode: what you write appears on the PC at once. The box fills the page, Enter and New line sit under it,
-     * and the presets and Recent hide. Search mode is the box, Search, the presets and Recent.
+     * Type mode: what you write appears on the PC at once. The box fills the page with Send beside it,
+     * and the presets and Recent hide. The keyboard's return key starts a new line. Search mode is the box, Search, the presets and Recent.
      */
     void setLive(boolean on) {
         live = on;
         prefs.edit().putBoolean(PREF_LIVE, on).commit();
         Kit.choose(mode, on ? 1 : 0);
-        // Type: several lines, and the phone keyboard's return key starts a new line like New line does.
+        // Type: several lines, and the phone keyboard's return key starts a new line, sent to the PC as Shift+Enter.
         field.setSingleLine(!on);
         field.setInputType(on ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES : InputType.TYPE_CLASS_TEXT);
@@ -371,8 +352,8 @@ final class SearchPanel extends LinearLayout {
             tlp.weight = 1f;
         }
         top.setLayoutParams(tlp);
-        go.setVisibility(on ? GONE : VISIBLE);
-        keys.setVisibility(on ? VISIBLE : GONE);
+        top.setGravity(on ? Gravity.TOP : Gravity.CENTER_VERTICAL);  // Send stays at the top of the tall box
+        go.setText(on ? "Send" : "Search");
         chipScroll.setVisibility(on ? GONE : VISIBLE);
         headRow.setVisibility(on ? GONE : VISIBLE);
         recentScroll.setVisibility(on ? GONE : VISIBLE);

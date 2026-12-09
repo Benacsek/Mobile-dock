@@ -4,6 +4,10 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.18
+
+- Search, Type: a Send button beside the box at the top replaces Enter and New line, so the phone keyboard no longer covers it. The return key on the keyboard still starts a new line.
+
 ## 2.6.17
 
 - Search: Search and Type now switch the page at the top. Type is always live, so the Type on PC button and the Live switch are gone. In Type the box fills the page with Enter and New line under it, and the presets and Recent hide. In Search, Enter and New line hide. The hint now reads "Search the web or your PC". Every preset icon sits in the same gray tile.
