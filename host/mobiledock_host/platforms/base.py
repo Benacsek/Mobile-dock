@@ -230,6 +230,25 @@ class Platform:
     def key(self, key: str, mods: list[str]) -> None:
         raise NotImplementedError
 
+    def read_field(self) -> dict | None:
+        """The text box in focus: text, name, password and can_select. None when no text box has focus.
+
+        Where boxes cannot be read, typing still reaches the PC one way, so the default says exactly that.
+        """
+        return {"text": None, "name": "", "password": False, "can_select": False}
+
+    def replace_text(self, start: int, end: int, text: str) -> bool:
+        """Selects characters start to end in the focused box and types text over them. False if it cannot."""
+        return False
+
+    def type_lines(self, text: str) -> None:
+        """Types text. A line break is Shift+Enter, which starts a new line in a chat without sending it."""
+        for i, line in enumerate(text.split("\n")):
+            if i:
+                self.key("enter", ["shift"])
+            if line:
+                self.type_text(line)
+
     def mouse_move(self, dx: int, dy: int) -> None:
         raise NotImplementedError
 

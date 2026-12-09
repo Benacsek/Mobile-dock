@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import subprocess
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +22,11 @@ from pathlib import Path
 
 from .base import KEYS, MEDIA_ACTIONS, MODIFIERS, MOUSE_BUTTONS, Platform, PlatformError
 from .png import encode_png, write_png
+
+# UI Automation numbers, from UIAutomationClient.h.
+UIA_VALUE_PATTERN, UIA_TEXT_PATTERN = 10002, 10014
+TEXT_CONTROLS = (50003, 50004, 50030)  # combo box, edit, document
+UIA_START, UIA_END, UIA_CHARACTER = 0, 1, 0
 
 CREATE_NO_WINDOW = 0x08000000
 LNK_PREFIX = "lnk:"
@@ -784,6 +790,75 @@ class WindowsPlatform(Platform):
             proc.communicate(b"q", timeout=15)
         except (subprocess.TimeoutExpired, OSError):
             proc.terminate()
+
+    # The focused text box, read through UI Automation like a screen reader ----
+
+    def _uia(self):
+        """One UI Automation client per thread, since COM objects belong to the thread that made them."""
+        local = self.__dict__.setdefault("_uia_local", threading.local())
+        if getattr(local, "client", None) is None:
+            import comtypes
+            import comtypes.client
+
+            try:
+                comtypes.CoInitializeEx()
+            except OSError:
+                pass  # COM is already set up on this thread
+            mod = comtypes.client.GetModule("UIAutomationCore.dll")
+            local.mod = mod
+            local.client = comtypes.client.CreateObject(mod.CUIAutomation, interface=mod.IUIAutomation)
+        return local.mod, local.client
+
+    def _text_pattern(self, mod, el):
+        found = el.GetCurrentPattern(UIA_TEXT_PATTERN)
+        return found.QueryInterface(mod.IUIAutomationTextPattern) if found else None
+
+    def read_field(self) -> dict | None:
+        from ..typesync import MAX_TEXT, normalize
+
+        mod, ua = self._uia()
+        el = ua.GetFocusedElement()
+        if not el or el.CurrentControlType not in TEXT_CONTROLS:
+            return None
+        app = (self.foreground().get("app") or "")
+        if app.lower().endswith(".exe"):
+            app = app[:-4]
+        label = ", ".join(x for x in (app, (el.CurrentName or "").strip()) if x)
+        if el.CurrentIsPassword:
+            return {"text": None, "name": label, "password": True, "can_select": False}
+        value = el.GetCurrentPattern(UIA_VALUE_PATTERN)
+        if not value:
+            return None
+        value = value.QueryInterface(mod.IUIAutomationValuePattern)
+        if value.CurrentIsReadOnly:
+            return None  # a web page or a read-only box: not a place to type
+        text = value.CurrentValue
+        pattern = self._text_pattern(mod, el)
+        if pattern:
+            text = pattern.DocumentRange.GetText(MAX_TEXT * 2)
+        return {"text": normalize(text or ""), "name": label, "password": False, "can_select": bool(pattern)}
+
+    def replace_text(self, start: int, end: int, text: str) -> bool:
+        from ..typesync import MAX_TEXT, raw_index
+
+        mod, ua = self._uia()
+        el = ua.GetFocusedElement()
+        pattern = self._text_pattern(mod, el) if el else None
+        if not pattern:
+            return False
+        doc = pattern.DocumentRange
+        raw = doc.GetText(MAX_TEXT * 2)
+        a, b = raw_index(raw, start), raw_index(raw, end)
+        r = doc.Clone()
+        r.MoveEndpointByRange(UIA_END, r, UIA_START)  # an empty range at the start of the box
+        r.MoveEndpointByUnit(UIA_END, UIA_CHARACTER, b)
+        r.MoveEndpointByUnit(UIA_START, UIA_CHARACTER, a)
+        r.Select()
+        if text:
+            self.type_lines(text)  # typing replaces the selection
+        elif b > a:
+            self.key("backspace", [])
+        return True
 
     # Input ----------------------------------------------------------------
 

@@ -94,6 +94,14 @@ The phone sets the PC volume from Controls and Now playing. Controls also has on
 - The web server listens on your whole network by default. Under Options, Remote Web Server, Interface / Port, pick 127.0.0.1 so only this PC can reach it.
 - LibreHardwareMonitor 0.9.4 and older, and OpenHardwareMonitor, also work without the web server. Mobile Dock reads them through WMI. Version 0.9.5 removed WMI.
 
+### Two-way Type
+
+While Type is open on the phone, the host reads the text box that has focus on the PC 5 times a second, the same way screen readers do, through Windows UI Automation. The phone box then shows the PC text, and edits on either side show on the other. A phone edit selects just the changed letters in the PC box and types over them.
+
+- Works in boxes that share their text, such as Chrome and Edge, Notepad, the Windows search box and most web chat boxes. Games and apps that draw their own text boxes stay one way: the phone types, but the PC text does not come back.
+- Password boxes are never read. The text is never saved or written to a log, and reading stops when you leave Type.
+- On Linux, Type stays one way for now.
+
 ### Wake-on-LAN
 
 The phone's Wake PC button sends a "magic packet" that can turn the PC on. The PC must allow it:
@@ -172,6 +180,8 @@ Prefer a window? Run `mobile-dock-host` without flags. It uses Tk through XWayla
 | notify-send | PIN and pairing notifications |
 | wl-clipboard | Pictures sent from the phone to the clipboard |
 | hyprctl | Shortcuts page follows the focused window |
+
+Type on the phone works one way on Linux: the phone types, but text changed on the PC does not come back.
 
 Without wtype, typing falls back to the US layout and ASCII only.
 

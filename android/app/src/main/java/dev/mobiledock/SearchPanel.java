@@ -55,6 +55,30 @@ final class SearchPanel extends LinearLayout {
     private final Button go;
     private boolean live, ignore;
     private String sent = "";
+    // Two-way Type. sync is what the PC said about its focused box: both, one, hidden or none.
+    // pcText is the text that box holds as far as the phone knows. The PC wins when the two disagree.
+    private static final long QUIET_MS = 400;
+    private final TextView fieldLine;
+    private String sync = "none", pcText = "";
+    private boolean active, watching;
+    private int inFlight;
+    private long typedAt;
+    private final Runnable refresh = new Runnable() {
+        @Override
+        public void run() {
+            if (!watching) return;
+            if (busy()) {
+                refreshLater();
+                return;
+            }
+            client.request("type.state", null, new DockClient.Callback() {
+                @Override
+                public void done(JSONObject r) {
+                    if (r.optBoolean("ok") && watching) onState(r);
+                }
+            });
+        }
+    };
 
     SearchPanel(Context c, DockClient client) {
         super(c);
@@ -108,7 +132,9 @@ final class SearchPanel extends LinearLayout {
 
             @Override
             public void afterTextChanged(android.text.Editable s) {
-                if (live && !ignore) mirror(s.toString());
+                if (!live || ignore) return;
+                if ("both".equals(sync)) push(s.toString());
+                else mirror(s.toString());
             }
         });
         top.addView(field, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
@@ -125,6 +151,10 @@ final class SearchPanel extends LinearLayout {
         LayoutParams glp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44));
         glp.leftMargin = Ui.dp(c, 8);
         top.addView(go, glp);
+        // Type only: which PC box the text goes to, and whether changes there come back here.
+        fieldLine = Ui.text(c, "", 13, Ui.MUTED);
+        fieldLine.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 16), 0);
+        addView(fieldLine, below(c));
         addView(top, below(c));
 
         // Search mode only: the presets, then Recent.
@@ -366,11 +396,138 @@ final class SearchPanel extends LinearLayout {
         chipScroll.setVisibility(on ? GONE : VISIBLE);
         headRow.setVisibility(on ? GONE : VISIBLE);
         recentScroll.setVisibility(on ? GONE : VISIBLE);
-        clearBox();  // text written before is not on the PC, so typing starts from an empty box
+        fieldLine.setVisibility(on ? VISIBLE : GONE);
+        clearBox();  // the PC's own text, if it can be read, fills the box once the PC answers
+        updateWatch();
+    }
+
+    /** The Search page is open or closed. The PC reads its text box only while Type is open on screen. */
+    void setActive(boolean on) {
+        active = on;
+        updateWatch();
+    }
+
+    /** The PC forgot the old connection, so ask again if Type is open. */
+    void reconnected() {
+        watching = false;
+        updateWatch();
+    }
+
+    private void updateWatch() {
+        final boolean want = active && live && client.isConnected();
+        if (want == watching) return;
+        watching = want;
+        sync = "none";
+        if (!want) {
+            removeCallbacks(refresh);
+            client.fire("type.watch", DockClient.args("on", false));
+            return;
+        }
+        showSync("none", "");
+        client.request("type.watch", DockClient.args("on", true), new DockClient.Callback() {
+            @Override
+            public void done(JSONObject r) {
+                if (!watching) return;
+                if (r.optBoolean("ok")) onState(r);
+                else showSync("one", "");  // a PC app from before two-way Type: typing still works one way
+            }
+        });
+    }
+
+    /** The PC sent its box because it changed there. */
+    void onTypeEvent(JSONObject e) {
+        if (watching) onState(e);
+    }
+
+    /** What the PC says about its focused box: its kind and, for both, its text. */
+    private void onState(JSONObject r) {
+        String was = sync;
+        showSync(r.optString("sync", "one"), r.optString("field", ""));
+        if (!"both".equals(sync)) {
+            // The box you were editing lost focus, or the new one can't be read: start fresh.
+            if ("both".equals(was)) clearBox();
+            return;
+        }
+        String text = r.optString("text", "");
+        if (!"both".equals(was)) {  // a readable box just got focus: its text fills the phone box
+            pcText = text;
+            show(text);
+            return;
+        }
+        if (text.equals(pcText) && text.equals(field.getText().toString())) return;
+        if (busy()) {  // never change the box under your fingers: look again once you pause
+            refreshLater();
+            return;
+        }
+        pcText = text;
+        show(text);
+    }
+
+    private boolean busy() {
+        return inFlight > 0 || android.os.SystemClock.uptimeMillis() - typedAt < QUIET_MS;
+    }
+
+    private void refreshLater() {
+        removeCallbacks(refresh);
+        postDelayed(refresh, QUIET_MS + 50);
+    }
+
+    /** Puts the PC text in the box. The cursor keeps its place in the text around it. */
+    private void show(String text) {
+        String old = field.getText().toString();
+        if (old.equals(text)) return;
+        int caret = Rules.keepCaret(old, text, field.getSelectionEnd());
+        ignore = true;
+        field.setText(text);
+        field.setSelection(Math.min(caret, field.getText().length()));
+        ignore = false;
+    }
+
+    /** Sends your change as one replacement of what the PC box holds. */
+    private void push(String now) {
+        if (now.length() > 2000) now = now.substring(0, 2000);
+        Object[] edit = Rules.replaceEdit(pcText, now);
+        if (edit == null) return;
+        typedAt = android.os.SystemClock.uptimeMillis();
+        inFlight++;
+        String base = pcText;
+        pcText = now;  // the next change builds on this one before the PC answers
+        client.request("type.edit", DockClient.args("start", edit[0], "end", edit[1], "text", edit[2], "base", base),
+                new DockClient.Callback() {
+                    @Override
+                    public void done(JSONObject r) {
+                        inFlight = Math.max(0, inFlight - 1);
+                        if (!watching || r.optBoolean("applied")) return;
+                        if (!r.optBoolean("ok")) {
+                            showSync("one", "");
+                            return;
+                        }
+                        // The PC changed first, so its text wins.
+                        pcText = r.optString("text", "");
+                        if (inFlight == 0) {
+                            typedAt = 0;
+                            onState(r);
+                            show(pcText);
+                        } else {
+                            refreshLater();
+                        }
+                    }
+                });
+    }
+
+    /** The line above the box: where the text goes, and whether PC changes come back. */
+    private void showSync(String kind, String name) {
+        sync = kind;
+        String where = name.length() > 0 ? "Typing in " + name + ". " : "";
+        if ("both".equals(kind)) fieldLine.setText(where + "Changes on the PC show here too.");
+        else if ("hidden".equals(kind)) fieldLine.setText("Password box. What you type goes to the PC. Its text stays hidden.");
+        else if ("none".equals(kind)) fieldLine.setText("Click a text box on the PC. What you write goes where its cursor is.");
+        else fieldLine.setText(where + "One way: this box can't be read, so changes on the PC don't show here.");
     }
 
     /** CI only: sample text in the box, not sent anywhere, to picture Live with two lines. */
     void demoText(String text) {
+        showSync("both", "Discord, Message #general");
         ignore = true;
         field.setText(text);
         ignore = false;
@@ -391,10 +548,11 @@ final class SearchPanel extends LinearLayout {
         sent = now;
     }
 
-    /** Enter on the PC, then a fresh box: the line is sent or finished there. */
+    /** Enter on the PC. A readable box shows what the PC did with it, such as an empty chat box. */
     private void enter() {
         client.fire("input.key", DockClient.args("key", "enter", "mods", new JSONArray()));
-        clearBox();
+        if ("both".equals(sync)) refreshLater();
+        else clearBox();
     }
 
     private void clearBox() {

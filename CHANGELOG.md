@@ -4,6 +4,12 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.22
+
+- Type works both ways on Windows. Open Type and the phone box shows the text already in the PC's search or chat box. Type or delete on the PC and the phone box follows. Edit on the phone, in the middle too, and only those letters change on the PC. A line above the box names the PC box and says whether it syncs both ways.
+- Password boxes are never read, and the text is never saved. Games, apps that draw their own boxes, and Linux stay one way.
+- Needs the new PC app and the new phone app. Both update together.
+
 ## 2.6.21
 
 - Smoother everywhere: a new page fades and rises into place. The highlight on the side slides to the page you open. The thumb of every switch, such as Search and Type, slides to your choice.

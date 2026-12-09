@@ -19,6 +19,43 @@ final class Rules {
         return new Object[] {sent.codePointCount(p, sent.length()), now.substring(p)};
     }
 
+    /**
+     * Two-way Type: the one replacement that turns base into now, as {start, end, text}. start and end are
+     * positions in base, counted in code points as the PC counts them. Null when nothing changed.
+     * A pair of surrogates, such as an emoji, is never split.
+     */
+    static Object[] replaceEdit(String base, String now) {
+        if (base.equals(now)) return null;
+        int p = 0, max = Math.min(base.length(), now.length());
+        while (p < max && base.charAt(p) == now.charAt(p)) p++;
+        if (p > 0 && Character.isHighSurrogate(base.charAt(p - 1))) p--;
+        int a = base.length(), b = now.length();
+        while (a > p && b > p && base.charAt(a - 1) == now.charAt(b - 1)) {
+            a--;
+            b--;
+        }
+        if (a < base.length() && Character.isLowSurrogate(base.charAt(a))) {
+            a++;
+            b++;
+        }
+        return new Object[] {base.codePointCount(0, p), base.codePointCount(0, a), now.substring(p, b)};
+    }
+
+    /**
+     * Where the cursor goes when the box changes from old to now under it. Before the change it stays,
+     * after the change it keeps its distance from the end, inside the change it goes to the end of the new part.
+     */
+    static int keepCaret(String old, String now, int caret) {
+        caret = Math.max(0, Math.min(caret, old.length()));
+        int p = 0, max = Math.min(old.length(), now.length());
+        while (p < max && old.charAt(p) == now.charAt(p)) p++;
+        if (caret <= p) return Math.min(caret, now.length());
+        int s = 0;
+        while (s < max - p && old.charAt(old.length() - 1 - s) == now.charAt(now.length() - 1 - s)) s++;
+        if (caret >= old.length() - s) return now.length() - (old.length() - caret);
+        return now.length() - s;
+    }
+
     /** Private network addresses only, the same ranges the PC accepts. Used for QR pairing links. */
     static boolean isLocalAddress(String host) {
         if (host == null || !host.matches("\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}")) return false;

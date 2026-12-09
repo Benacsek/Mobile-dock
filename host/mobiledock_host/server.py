@@ -23,6 +23,7 @@ from . import search
 from . import protocol as p
 from .config import Config, config_dir
 from .perf import PerfMonitor
+from .typesync import TypeSync
 from . import __version__
 from .platforms.base import SYSTEM_ACTIONS
 from .platforms import Platform, PlatformError
@@ -290,6 +291,7 @@ class DockServer:
         if not isinstance(config.data.get("search"), list) or not config.data["search"]:
             config.data["search"] = search.defaults()
         self.context = {"app": "", "title": "", "pad": pads.match(config.data["pads"], "")}
+        self.typesync = TypeSync(platform, lambda session, obj: session.send(obj))
 
     def notify(self, kind: str, text: str) -> None:
         try:
@@ -346,6 +348,7 @@ class DockServer:
             was_active = session in self.sessions
             if was_active:
                 self.sessions.remove(session)
+        self.typesync.forget(session)
         if was_active:
             self.notify("disconnected", session.device_name)
 
@@ -681,6 +684,13 @@ class DockServer:
         if cmd == "input.text":
             pf.type_text(str(msg["text"])[:2000])
             return None
+        if cmd == "type.watch":
+            return self.typesync.watch(origin, bool(msg.get("on")))
+        if cmd == "type.state":
+            return self.typesync.state()
+        if cmd == "type.edit":
+            return self.typesync.edit(int(msg["start"]), int(msg["end"]), str(msg.get("text", "")),
+                                      str(msg.get("base", "")))
         if cmd == "input.key":
             pf.key(str(msg["key"]), [str(m) for m in msg.get("mods", [])][:4])
             return None

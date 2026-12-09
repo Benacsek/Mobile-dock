@@ -407,12 +407,14 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         super.onPause();
         WatchService.dockVisible = false;
         if (root != null) root.removeCallbacks(dimTask);
+        if (search != null) search.setActive(false);  // the PC stops reading its text box while the dock is hidden
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         WatchService.dockVisible = true;
+        if (search != null && current == SEARCH) search.setActive(true);
         if (root != null) {
             root.removeCallbacks(statusTick);
             root.post(statusTick);
@@ -1442,6 +1444,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         if (index == SHORTCUTS) shortcuts.load();
         controls.setActive(index == CONTROLS);
         if (index == SEARCH) search.load();
+        search.setActive(index == SEARCH);
         if (index == SETTINGS) updates.refresh(false);
     }
 
@@ -1505,6 +1508,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                 });
                 updater.check();
                 shortcuts.load();
+                search.reconnected();  // a new connection: ask the PC again to send its text box
                 if (pendingShare != null) {
                     sender.sendAll(pendingShare, pendingMode);
                     pendingShare = null;
@@ -1541,6 +1545,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         if ("apps".equals(e) && apps != null) apps.load();
         if ("pads".equals(e) && shortcuts != null) shortcuts.load();
         if ("search".equals(e) && search != null) search.load();
+        if ("type".equals(e) && search != null) search.onTypeEvent(event);
         if ("context".equals(e) && shortcuts != null) shortcuts.onContext(event);
     }
 

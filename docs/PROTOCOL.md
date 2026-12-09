@@ -109,6 +109,9 @@ Requests are JSON with `t` and an optional numeric `id`. If `id` is present, the
 | record.stop | | recording, path |
 | input.text | text (max 2000 chars) | |
 | input.key | key, mods: [ctrl, alt, shift, meta] | |
+| type.watch | on: true or false | sync, text, field (none for off) |
+| type.state | | sync, text, field |
+| type.edit | start, end, text, base | applied, sync, text, field |
 | mouse.move | dx, dy (clamped to 2000) | |
 | mouse.button | button: left, right, middle. action: click, down, up | |
 | mouse.scroll | dx, dy. One unit is a third of a wheel notch. Positive dy scrolls up. | |
@@ -122,5 +125,17 @@ The PC may also send events on its own:
 - `{"t":"event","e":"apps"}`: pinned apps changed. The phone reloads them.
 - `{"t":"event","e":"pads"}`: shortcut pads changed.
 - `{"t":"event","e":"context","app":"Figma.exe","title":"...","pad":"figma"}`: another app came to the front.
+- `{"t":"event","e":"type","sync":"both","text":"...","field":"Discord, Message"}`: the focused text box on the PC changed. Sent only to phones that turned `type.watch` on.
+
+### Two-way Type
+
+While Type is open, the phone sends `type.watch` with `on: true`. The PC then reads the focused text box 5 times a second and sends the `type` event when it changes. `sync` says what the phone can do:
+
+- `both`: the phone shows `text` and edits it in place.
+- `one`: the box cannot be read back. The phone types with `input.text` and `input.key`, as before.
+- `hidden`: a password box. `text` is always empty. Typing works one way.
+- `none`: no text box has focus on the PC.
+
+`type.edit` replaces characters `start` to `end` of `base` with `text`. Positions count Unicode code points, and a line break is one character. The PC selects that range in the box and types over it, so web apps see real key presses. If the box no longer holds `base`, the PC refuses with `applied: false` and sends its own text. The PC wins a tie. The text is never saved or logged. Only Windows reads boxes for now. Other systems answer `one`.
 
 Discovery replies and challenges also carry `boot`, a random id that changes each time the host starts. The phone's watcher uses it to notice that the PC app restarted.

@@ -1,6 +1,7 @@
 package dev.mobiledock;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -17,6 +18,29 @@ public class RulesTest {
         assertArrayEquals(new Object[] {0, "\nb"}, Rules.liveEdit("a", "a\nb"));  // New line, then a letter
         assertArrayEquals(new Object[] {2, ""}, Rules.liveEdit("a\nb", "a"));  // the line break is one Backspace
         assertArrayEquals(new Object[] {1, "\ud83d\ude03"}, Rules.liveEdit("a\ud83d\ude00", "a\ud83d\ude03"));  // one emoji
+    }
+
+    @Test
+    public void twoWayTypeSendsOneReplacement() {
+        assertNull(Rules.replaceEdit("same", "same"));
+        assertArrayEquals(new Object[] {0, 0, "a"}, Rules.replaceEdit("", "a"));
+        assertArrayEquals(new Object[] {2, 3, ""}, Rules.replaceEdit("hi!", "hi"));  // Backspace
+        assertArrayEquals(new Object[] {3, 3, "l"}, Rules.replaceEdit("helo you", "hello you"));  // in the middle
+        assertArrayEquals(new Object[] {6, 11, "there"}, Rules.replaceEdit("Hello world", "Hello there"));
+        assertArrayEquals(new Object[] {0, 6, ""}, Rules.replaceEdit("Hello world", "world"));
+        // Positions count an emoji as one character, like the PC, and the pair is never split.
+        assertArrayEquals(new Object[] {2, 3, "\ud83d\ude03"}, Rules.replaceEdit("ax\ud83d\ude00", "ax\ud83d\ude03"));
+        assertArrayEquals(new Object[] {1, 2, ""}, Rules.replaceEdit("a\ud83d\ude00b", "ab"));
+    }
+
+    @Test
+    public void cursorStaysPutWhenThePcChangesTheText() {
+        assertEquals(2, Rules.keepCaret("hello", "hello world", 2));  // added after the cursor
+        assertEquals(9, Rules.keepCaret("hello", "oh, hello", 5));  // added before: still at the end
+        assertEquals(3, Rules.keepCaret("ab cd", "ab xyz cd", 3));  // added right at the cursor: it stays before it
+        assertEquals(9, Rules.keepCaret("ab cd", "ab xyz cd", 5));  // after the change: same distance from the end
+        assertEquals(0, Rules.keepCaret("text", "", 4));  // cleared, such as a sent chat message
+        assertEquals(3, Rules.keepCaret("abc", "abc", 9));  // out of range is clamped
     }
 
     @Test
