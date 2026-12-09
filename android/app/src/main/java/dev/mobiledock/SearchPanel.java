@@ -347,6 +347,7 @@ final class SearchPanel extends LinearLayout {
         field.setInputType(on ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES : InputType.TYPE_CLASS_TEXT);
         field.setMaxLines(on ? 4 : 1);
+        field.setMinHeight(Ui.dp(getContext(), 44));  // setSingleLine resets it to one line of text
         int pad = on ? Ui.dp(getContext(), 10) : 0;
         field.setPadding(Ui.dp(getContext(), 14), pad, Ui.dp(getContext(), 14), pad);
         go.setVisibility(on ? GONE : VISIBLE);
