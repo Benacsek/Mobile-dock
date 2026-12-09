@@ -45,6 +45,12 @@ final class SearchPanel extends LinearLayout {
     private final List<View> chipViews = new ArrayList<View>();
     private final Map<String, Bitmap> icons = new HashMap<String, Bitmap>();
     private String chosen = "";  // "" is Auto
+    private static final String PREF_LIVE = "search_live";
+    // Live typing: the box is mirrored to the PC as you write. sent is what the PC has from us so far.
+    private final Kit.Switch liveSwitch;
+    private final Button go, type;
+    private boolean live, ignore;
+    private String sent = "";
 
     SearchPanel(Context c, DockClient client) {
         super(c);
@@ -61,12 +67,27 @@ final class SearchPanel extends LinearLayout {
         field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int action, KeyEvent e) {
-                run(field.getText().toString(), chosen);
+                if (live) enter();  // Go sends the chat message, as Enter would on the PC
+                else run(field.getText().toString(), chosen);
                 return true;
             }
         });
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                if (live && !ignore) mirror(s.toString());
+            }
+        });
         top.addView(field, new LayoutParams(0, Ui.dp(c, 44), 1f));
-        Button go = Ui.accentButton(c, "Search");
+        go = Ui.accentButton(c, "Search");
         go.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -77,7 +98,7 @@ final class SearchPanel extends LinearLayout {
         glp.leftMargin = Ui.dp(c, 8);
         top.addView(go, glp);
         // Type on PC writes the box into whatever has the cursor on the PC, such as a chat, and never sends.
-        Button type = Ui.button(c, "Type on PC");
+        type = Ui.button(c, "Type on PC");
         type.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -92,12 +113,25 @@ final class SearchPanel extends LinearLayout {
         enter.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                client.request("input.key", DockClient.args("key", "enter", "mods", new JSONArray()), failed());
+                if (live) enter();
+                else client.request("input.key", DockClient.args("key", "enter", "mods", new JSONArray()), failed());
             }
         });
         typing.addView(enter, glp);
+        typing.addView(Ui.spacer(c));
+        typing.addView(Ui.text(c, "Live", 17, Ui.TEXT));
+        liveSwitch = new Kit.Switch(c, prefs.getBoolean(PREF_LIVE, false));
+        liveSwitch.setContentDescription("Live typing on the PC");
+        liveSwitch.setOnFlip(new Kit.OnFlip() {
+            @Override
+            public void flipped(boolean on) {
+                setLive(on);
+            }
+        });
+        typing.addView(liveSwitch);
         addView(top, Ui.fillWidth(c, 4));
         addView(typing, Ui.fillWidth(c, 4));
+        setLive(prefs.getBoolean(PREF_LIVE, false));
 
         HorizontalScrollView scroll = new HorizontalScrollView(c);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -285,6 +319,39 @@ final class SearchPanel extends LinearLayout {
                 field.setText("");
             }
         });
+    }
+
+    /** Live on: what you write appears on the PC at once. Search and Type on PC hide, the text is already there. */
+    void setLive(boolean on) {
+        live = on;
+        prefs.edit().putBoolean(PREF_LIVE, on).commit();
+        if (liveSwitch.isOn() != on) liveSwitch.set(on, false);
+        go.setVisibility(on ? GONE : VISIBLE);
+        type.setVisibility(on ? GONE : VISIBLE);
+        field.setHint(on ? "Live: what you write appears on the PC" : "Search on the PC, or w Eiffel Tower");
+        clearBox();  // text written before is not on the PC, so live starts from an empty box
+    }
+
+    private void mirror(String now) {
+        Object[] edit = Rules.liveEdit(sent, Rules.forTyping(now));
+        for (int i = 0; i < (Integer) edit[0]; i++) {
+            client.fire("input.key", DockClient.args("key", "backspace", "mods", new JSONArray()));
+        }
+        if (((String) edit[1]).length() > 0) client.fire("input.text", DockClient.args("text", edit[1]));
+        sent = Rules.forTyping(now);
+    }
+
+    /** Enter on the PC, then a fresh box: the line is sent or finished there. */
+    private void enter() {
+        client.fire("input.key", DockClient.args("key", "enter", "mods", new JSONArray()));
+        clearBox();
+    }
+
+    private void clearBox() {
+        ignore = true;
+        field.setText("");
+        ignore = false;
+        sent = "";
     }
 
     /** Typed text is a message, not a search, so it stays out of Recent. */

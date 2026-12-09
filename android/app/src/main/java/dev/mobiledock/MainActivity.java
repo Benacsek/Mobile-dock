@@ -164,6 +164,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             return true;
         }
         if (page == SETTINGS) settings.show(intent.getIntExtra("settings_page", SettingsPanel.LIST));
+        search.setLive(intent.getBooleanExtra("search_live", false));  // CI pictures Search with Live on too
         select(page);
         return true;
     }

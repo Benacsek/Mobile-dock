@@ -9,6 +9,15 @@ import org.junit.Test;
 
 public class RulesTest {
     @Test
+    public void liveTypingRedoesOnlyTheChangedEnd() {
+        assertArrayEquals(new Object[] {0, "a"}, Rules.liveEdit("", "a"));
+        assertArrayEquals(new Object[] {1, "lo "}, Rules.liveEdit("helo", "hello "));  // autocorrect
+        assertArrayEquals(new Object[] {1, ""}, Rules.liveEdit("hi!", "hi"));  // Backspace
+        assertArrayEquals(new Object[] {0, ""}, Rules.liveEdit("same", "same"));
+        assertArrayEquals(new Object[] {1, "\ud83d\ude03"}, Rules.liveEdit("a\ud83d\ude00", "a\ud83d\ude03"));  // one emoji
+    }
+
+    @Test
     public void typedTextNeverPressesEnter() {
         assertEquals("hi there", Rules.forTyping("hi\nthere"));
         assertEquals("a b c", Rules.forTyping("a\r\nb\rc"));

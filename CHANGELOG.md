@@ -4,6 +4,10 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.14
+
+- Search: a Live switch next to Type on PC. With it on, what you write on the phone appears on the PC at once, with autocorrect. Enter, or Go on the phone keyboard, presses Enter on the PC and clears the box.
+
 ## 2.6.13
 
 - Search: Type on PC writes the text from the box into whatever has the cursor on the PC, such as a chat or Word. It does not send it, and it stays out of Recent searches.

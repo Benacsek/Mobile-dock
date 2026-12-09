@@ -164,6 +164,12 @@ jobs:
               "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-$look-$name.png"
             done
           done
+          # Search with Live typing on: Search and Type on PC hide.
+          n=$((n + 1))
+          "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 1 \
+            --ei page 1 --ez search_live true > /dev/null
+          sleep 5
+          "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-light-search-live.png"
           # The idle screen with other tiles and colors. Fields: big tile, side tiles as bits, color, order.
           # Bits: 1 Date, 2 Calendar, 4 Playing, 8 Battery, 32 Clock. Order lists tile numbers, Playing is 2.
           idles="0:15:0:5,0,1,2,3:idle-clock-four-blue 1:44:2:2,5,3:idle-calendar-three-playing-wide-red"
