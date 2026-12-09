@@ -4,6 +4,18 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.17
+
+- Search: Search and Type now switch the page at the top. Type is always live, so the Type on PC button and the Live switch are gone. In Type the box fills the page with Enter and New line under it, and the presets and Recent hide. In Search, Enter and New line hide. The hint now reads "Search the web or your PC". Every preset icon sits in the same gray tile.
+- Every page: the title sits in the same place, and cards and buttons line up on the same left and right edges.
+- Icons on the side: only the open page is blue. The others are gray.
+- Sliders have a smaller round knob, and the song position slider is easier to grab.
+- Shortcuts: tiles in the last row line up with the columns above.
+- Controls: "System sounds" fits without being cut off.
+- Touch: the mouse buttons have gaps between them. Pointer speed moved out of the touchpad, next to the mouse buttons.
+- "Open when your PC starts" is now called "Start with the PC".
+- Light mode: buttons no longer cast a shadow.
+
 ## 2.6.16
 
 - Search: with Live on, the box keeps your earlier lines in view. It grows to 4 lines and clears only when you press Enter. The return key on the phone keyboard now starts a new line too, the same as New line.

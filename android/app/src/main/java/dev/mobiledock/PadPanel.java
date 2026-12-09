@@ -6,7 +6,6 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -26,7 +25,7 @@ final class PadPanel extends LinearLayout {
     private static final float[] SPEEDS = {0.8f, 1.6f, 2.4f};
     private static final String[] SPEED_NAMES = {"Slow", "Normal", "Fast"};
     private float speed = 1.6f;
-    private FrameLayout padFrame;
+    private LinearLayout buttons;
     private View speedBar;
 
     @SuppressLint("ClickableViewAccessibility")
@@ -45,18 +44,20 @@ final class PadPanel extends LinearLayout {
                 return touch(e);
             }
         });
-        // Pointer speed sits in the pad's top corner, apart from the mouse buttons.
-        padFrame = new FrameLayout(c);
-        padFrame.addView(pad);
-        addSpeed(c);
-        addView(padFrame, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        addView(pad, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
 
-        LinearLayout buttons = Ui.row(c);
+        // The mouse buttons, then pointer speed at the end of the same row, outside the pad,
+        // so a swipe that starts at the pad's edge always moves the pointer.
+        buttons = Ui.row(c);
+        int gap = Ui.dp(c, 8);
         buttons.addView(holdButton(c, "Left", "left"), new LayoutParams(0, Ui.dp(c, 56), 1.4f));
-        buttons.addView(holdButton(c, "Middle", "middle"), new LayoutParams(0, Ui.dp(c, 56), 1.2f));
+        LayoutParams mid = new LayoutParams(0, Ui.dp(c, 56), 1.2f);
+        mid.setMargins(gap, 0, gap, 0);
+        buttons.addView(holdButton(c, "Middle", "middle"), mid);
         buttons.addView(holdButton(c, "Right", "right"), new LayoutParams(0, Ui.dp(c, 56), 1.4f));
+        addSpeed(c);
         LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(c, 8);
+        lp.topMargin = gap;
         addView(buttons, lp);
     }
 
@@ -145,7 +146,7 @@ final class PadPanel extends LinearLayout {
 
     /** The Slow, Normal, Fast control. Picking one draws it again with the new choice raised. */
     private void addSpeed(final Context c) {
-        if (speedBar != null) padFrame.removeView(speedBar);
+        if (speedBar != null) buttons.removeView(speedBar);
         int chosen = 1;
         for (int i = 0; i < SPEEDS.length; i++) if (SPEEDS[i] == speed) chosen = i;
         speedBar = Kit.segmented(c, SPEED_NAMES, chosen, new Kit.OnPick() {
@@ -156,8 +157,8 @@ final class PadPanel extends LinearLayout {
             }
         });
         speedBar.setContentDescription("Pointer speed");
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(c, 240), Ui.dp(c, 40), Gravity.TOP | Gravity.RIGHT);
-        lp.setMargins(0, Ui.dp(c, 10), Ui.dp(c, 10), 0);
-        padFrame.addView(speedBar, lp);
+        LayoutParams lp = new LayoutParams(Ui.dp(c, 216), Ui.dp(c, 40));
+        lp.leftMargin = Ui.dp(c, 12);
+        buttons.addView(speedBar, lp);
     }
 }

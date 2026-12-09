@@ -572,7 +572,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             other.addView(Ui.hairline(this, 54));
             other.addView(otherRow(Icon.Kind.SEND, 0xFF8E8E93, "USB cable", "", OTHER_USB));
             other.addView(Ui.hairline(this, 54));
-            other.addView(otherRow(Icon.Kind.POWER, 0xFF34C759, "Open when your PC starts",
+            other.addView(otherRow(Icon.Kind.POWER, 0xFF34C759, "Start with the PC",
                     WatchService.enabled(this) ? "On" : "Off", OTHER_START));
             other.addView(Ui.hairline(this, 0));
             LinearLayout forget = Ui.listRow(this, null, 0, "Forget paired PCs", null);
@@ -626,7 +626,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             });
             body.addView(usb, Ui.wrap(this, 4));
         } else {
-            body.addView(Ui.strong(this, "Open when your PC starts", 20, Ui.TEXT), Ui.fillWidth(this, 4));
+            body.addView(Ui.strong(this, "Start with the PC", 20, Ui.TEXT), Ui.fillWidth(this, 4));
             buildStartWithPc(body);
         }
         other.addView(body);
@@ -634,7 +634,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
 
     /**
      * A row of the narrow Other ways card. The value sits in gray under the name, like an iOS subtitle,
-     * so a long name such as "Open when your PC starts" never pushes On/Off or the arrow out.
+     * so a long name never pushes On/Off or the arrow out.
      */
     private View otherRow(Icon.Kind kind, int color, String label, String value, final int target) {
         LinearLayout row = Ui.listRow(this, kind, color, label, Ui.chevron(this));
@@ -786,7 +786,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         }
         sb.append("App version ").append(version).append('\n');
         if (!WatchService.enabled(this)) {
-            sb.append("Open when your PC starts: off.");
+            sb.append("Start with the PC: off.");
             watchStatus.setText(sb.toString());
             return;
         }
@@ -1390,11 +1390,20 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         for (LinearLayout row : tabs) {
             boolean on = ((Integer) row.getTag()) == lit;
             row.setBackground(on ? Ui.rounded(this, Ui.SELECTED, 12) : null);
+            // Only the open page's icon is in the accent color. The others are gray.
+            View icon = row.getChildAt(0);
+            if (icon instanceof FrameLayout) icon = ((FrameLayout) icon).getChildAt(0);
+            if (icon instanceof ImageView && ((ImageView) icon).getDrawable() instanceof Icon) {
+                ((Icon) ((ImageView) icon).getDrawable()).setColor(on ? Ui.ACCENT : Ui.MUTED);
+            }
             if (row.getChildAt(1) instanceof TextView) {
                 ((TextView) row.getChildAt(1)).setTypeface(on ? Ui.semibold() : Ui.regular());
             }
         }
-        if (gear != null) gear.setBackground(index == SETTINGS ? Ui.rounded(this, Ui.SELECTED, 18) : null);
+        if (gear != null) {
+            gear.setBackground(index == SETTINGS ? Ui.rounded(this, Ui.SELECTED, 18) : null);
+            ((Icon) ((ImageView) gear).getDrawable()).setColor(index == SETTINGS ? Ui.ACCENT : Ui.MUTED);
+        }
         if (index != APPS && apps.arranging()) apps.setArrange(false);
         media.setActive(index == PLAYING);
         stats.setActive(index == STATS);

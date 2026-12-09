@@ -79,8 +79,7 @@ final class AppsPanel extends LinearLayout {
         setOrientation(VERTICAL);
 
         FrameLayout top = new FrameLayout(c);
-        header = Ui.row(c);
-        header.addView(Ui.title(c, "Apps"));
+        header = Ui.pageHeader(c, "Apps");
         // The PC name now shows in the sidebar. The chip stays built but hidden, so setPc keeps working.
         LinearLayout pc = Ui.row(c);
         pc.setVisibility(GONE);
@@ -152,7 +151,7 @@ final class AppsPanel extends LinearLayout {
             }
         });
         top.addView(removeZone, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 56 * Ui.TILE_SCALE)));
-        addView(top, Ui.fillWidth(c, 4));
+        addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         empty = Ui.text(c, "No pinned apps yet. Tap + Add app.", 15, Ui.MUTED);
         empty.setGravity(Gravity.CENTER);

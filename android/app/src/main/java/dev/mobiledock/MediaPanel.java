@@ -139,7 +139,7 @@ final class MediaPanel extends LinearLayout {
                 send("media.seek", DockClient.args("position", target));
             }
         });
-        progress.addView(seek, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        progress.addView(seek, new LayoutParams(0, Ui.dp(c, 44), 1f));  // a 44 dp tall touch area
         remaining = Ui.text(c, "", 12, Ui.MUTED);
         progress.addView(remaining);
         left.addView(progress, Ui.fillWidth(c, 2));

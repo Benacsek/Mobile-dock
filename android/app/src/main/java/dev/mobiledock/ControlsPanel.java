@@ -34,7 +34,7 @@ final class ControlsPanel extends ScrollView {
         this.client = client;
         setVerticalScrollBarEnabled(false);
         LinearLayout page = Ui.column(c);
-        page.setPadding(0, 0, Ui.dp(c, 6), Ui.dp(c, 12));
+        page.setPadding(0, 0, 0, Ui.dp(c, 12));
         addView(page);
         page.addView(Ui.title(c, "Controls"));
         LinearLayout columns = Ui.row(c);

@@ -221,6 +221,29 @@ final class Ui {
         return t;
     }
 
+    /**
+     * The row at the top of a page: the title on the left, at the same place on every page.
+     * Buttons or a switch can follow it. The row has no margins, so the title never moves.
+     */
+    static LinearLayout pageHeader(Context c, String s) {
+        LinearLayout row = row(c);
+        row.setMinimumHeight(dp(c, 44));
+        row.addView(title(c, s));
+        return row;
+    }
+
+    /**
+     * A cell in a row of equal cells: an 8 dp gap between cells and none at the outer edges,
+     * so the row lines up with the cards above and below it. Every row of a grid uses the same pattern,
+     * so the columns line up too.
+     */
+    static LinearLayout.LayoutParams cell(Context c, int col, int cols, int height) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, height, 1f);
+        int m = dp(c, 4);
+        lp.setMargins(col == 0 ? 0 : m, m, col == cols - 1 ? 0 : m, m);
+        return lp;
+    }
+
     /** Section header above a grouped card, in sentence case: "Volume mixer". */
     static TextView header(Context c, String s) {
         TextView t = strong(c, s, 15, TEXT);
@@ -313,6 +336,8 @@ final class Ui {
         b.setMinHeight(dp(c, 44));
         b.setMinimumHeight(dp(c, 44));
         b.setPadding(dp(c, 18), 0, dp(c, 18), 0);
+        // Flat like the rest of the app: no raised shadow in light mode.
+        if (android.os.Build.VERSION.SDK_INT >= 21) b.setStateListAnimator(null);
         return b;
     }
 

@@ -49,7 +49,7 @@ final class SettingsPanel extends android.widget.ScrollView {
         setVerticalScrollBarEnabled(false);
         split = Ui.tablet(c);
         list = Ui.column(c);
-        list.setPadding(0, 0, Ui.dp(c, 6), Ui.dp(c, 16));
+        list.setPadding(0, 0, 0, Ui.dp(c, 16));
         addView(list);
         this.page = page;
         build();
@@ -465,7 +465,7 @@ final class SettingsPanel extends android.widget.ScrollView {
     /** The same switch as on the connect page, here too, so you can turn it off while the PC is on. */
     private LinearLayout startWithPcRow(final Context c) {
         Kit.Switch sw = new Kit.Switch(c, WatchService.enabled(c));
-        sw.setContentDescription("Open when your PC starts");
+        sw.setContentDescription("Start with the PC");
         sw.setOnFlip(new Kit.OnFlip() {
             @Override
             public void flipped(boolean value) {
@@ -474,7 +474,7 @@ final class SettingsPanel extends android.widget.ScrollView {
                 if (value && c instanceof MainActivity) ((MainActivity) c).explainWakePermissions();
             }
         });
-        return Ui.listRow(c, Icon.Kind.POWER, 0xFF34C759, "Open when your PC starts", sw);
+        return Ui.listRow(c, Icon.Kind.POWER, 0xFF34C759, "Start with the PC", sw);
     }
 
     private LinearLayout switchRow(Context c, Icon.Kind kind, int color, String label, final String key, boolean on) {

@@ -171,24 +171,34 @@ final class Kit {
         bar.setPadding(p, p, p, p);
         for (int i = 0; i < items.length; i++) {
             final int index = i;
-            TextView seg = (i == chosen ? Ui.strong(c, items[i], 15, Ui.TEXT) : Ui.text(c, items[i], 15, Ui.TEXT));
+            TextView seg = Ui.text(c, items[i], 15, Ui.TEXT);
             seg.setGravity(Gravity.CENTER);
             seg.setSingleLine(true);
-            if (i == chosen) seg.setBackground(Ui.rounded(c, Ui.DARK ? 0xFF636366 : 0xFFFFFFFF, 17));
             seg.setClickable(true);
             seg.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    choose(bar, index);
                     pick.picked(index);
                 }
             });
             bar.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(c, 36), 1f));
         }
+        choose(bar, chosen);
         bar.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, 40)));
         return bar;
     }
 
-    /** Restyles a SeekBar like an iOS slider: thin track, accent fill, a white capsule thumb. */
+    /** Raises the chosen segment and lowers the rest. */
+    static void choose(LinearLayout bar, int chosen) {
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            TextView seg = (TextView) bar.getChildAt(i);
+            seg.setTypeface(i == chosen ? Ui.semibold() : Ui.regular());
+            seg.setBackground(i == chosen ? Ui.rounded(bar.getContext(), Ui.DARK ? 0xFF636366 : 0xFFFFFFFF, 17) : null);
+        }
+    }
+
+    /** Restyles a SeekBar like an iOS slider: thin track, accent fill, a round white thumb. */
     static void slider(Context c, SeekBar bar) {
         GradientDrawable back = Ui.rounded(c, Ui.SURFACE_HI, 3);
         GradientDrawable fill = Ui.rounded(c, Ui.ACCENT, 3);
@@ -201,14 +211,16 @@ final class Kit {
         track.setLayerInset(0, 0, inset, 0, inset);
         track.setLayerInset(1, 0, inset, 0, inset);
         bar.setProgressDrawable(track);
-        GradientDrawable thumb = Ui.rounded(c, 0xFFFFFFFF, 12);
-        thumb.setSize(Ui.dp(c, 38), Ui.dp(c, 24));
+        // A 28 dp circle: small enough that the track shows on both sides of it.
+        GradientDrawable thumb = Ui.rounded(c, 0xFFFFFFFF, 14);
+        thumb.setSize(Ui.dp(c, 28), Ui.dp(c, 28));
         // In light mode a white knob sits on a white card, so it gets a gray rim: 5:1 against white.
         thumb.setStroke(Ui.dp(c, 1), Ui.DARK ? 0x00000000 : Ui.MUTED);
         bar.setThumb(thumb);
-        bar.setThumbOffset(Ui.dp(c, 4));
-        bar.setMinimumHeight(Ui.dp(c, 24));
-        int pad = Ui.dp(c, 19);
+        // Half the thumb: its center then travels exactly from one end of the track to the other.
+        bar.setThumbOffset(Ui.dp(c, 14));
+        bar.setMinimumHeight(Ui.dp(c, 28));
+        int pad = Ui.dp(c, 14);
         bar.setPadding(pad, 0, pad, 0);
         bar.setBackground(null);
     }

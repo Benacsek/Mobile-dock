@@ -26,7 +26,7 @@ final class CapturePanel extends ScrollView {
         super(c);
         setVerticalScrollBarEnabled(false);
         LinearLayout page = Ui.column(c);
-        page.setPadding(0, 0, Ui.dp(c, 6), Ui.dp(c, 12));
+        page.setPadding(0, 0, 0, Ui.dp(c, 12));
         addView(page);
         // Opened from Controls, so a back link sits above the title, like iOS.
         TextView up = Ui.text(c, "\u2039 Controls", 17, Ui.ACCENT);

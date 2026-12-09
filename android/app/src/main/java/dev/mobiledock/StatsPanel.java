@@ -80,33 +80,29 @@ final class StatsPanel extends LinearLayout {
         sensors.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
         sensors.setVisibility(GONE);
         // The page name, like the other pages, with the fans to its right.
-        LinearLayout header = Ui.row(c);
-        header.addView(Ui.title(c, "Stats"));
+        LinearLayout header = Ui.pageHeader(c, "Stats");
         header.addView(sensors, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         LinearLayout top = Ui.row(c);
-        top.addView(cpu, cell(c));
-        top.addView(gpu, cell(c));
-        top.addView(ram, cell(c));
+        top.addView(cpu, cell(c, 0));
+        top.addView(gpu, cell(c, 1));
+        top.addView(ram, cell(c, 2));
         addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout bottom = Ui.row(c);
-        bottom.addView(net, cell(c));
-        bottom.addView(disk, cell(c));
+        bottom.addView(net, cell(c, 0));
+        bottom.addView(disk, cell(c, 1));
         procs = Ui.column(c);
         procs.setBackground(Ui.rounded(c, Ui.SURFACE, 20));
         int p = Ui.dp(c, 10);
         procs.setPadding(p, p, p, p);
-        bottom.addView(procs, cell(c));
+        bottom.addView(procs, cell(c, 2));
         addView(bottom, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
-    private static LayoutParams cell(Context c) {
-        LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
-        int m = Ui.dp(c, 4);
-        lp.setMargins(m, m, m, m);
-        return lp;
+    private static LayoutParams cell(Context c, int col) {
+        return Ui.cell(c, col, 3, LayoutParams.MATCH_PARENT);
     }
 
     private void showSensors(JSONObject r) {

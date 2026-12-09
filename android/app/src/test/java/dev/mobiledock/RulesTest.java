@@ -20,14 +20,6 @@ public class RulesTest {
     }
 
     @Test
-    public void typedTextNeverPressesEnter() {
-        assertEquals("hi there", Rules.forTyping("hi\nthere"));
-        assertEquals("a b c", Rules.forTyping("a\r\nb\rc"));
-        assertEquals("Szia, hogy vagy? \u00e1\u00e9\u0151", Rules.forTyping("Szia, hogy vagy? \u00e1\u00e9\u0151"));
-        assertEquals(2000, Rules.forTyping(new String(new char[2500]).replace('\0', 'x')).length());
-    }
-
-    @Test
     public void pairingLinksOnlyReachPrivateAddresses() {
         for (String ok : new String[] {"192.168.1.20", "10.0.0.5", "172.16.0.1", "172.31.9.9", "127.0.0.1",
             "169.254.3.3", "100.64.0.1"}) {

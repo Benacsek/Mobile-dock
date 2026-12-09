@@ -46,9 +46,13 @@ final class SearchPanel extends LinearLayout {
     private final Map<String, Bitmap> icons = new HashMap<String, Bitmap>();
     private String chosen = "";  // "" is Auto
     private static final String PREF_LIVE = "search_live";
-    // Live typing: the box is mirrored to the PC as you write. sent is what the PC has from us so far.
-    private final Kit.Switch liveSwitch;
-    private final Button go, type;
+    private static final String HINT_SEARCH = "Search the web or your PC";
+    private static final String HINT_TYPE = "Write here. It appears on the PC as you type.";
+    // Type mode is always live: the box is mirrored to the PC as you write. sent is what the PC has from us so far.
+    private final LinearLayout mode, top, keys, headRow;
+    private final View chipScroll, recentScroll;
+    private final android.graphics.drawable.Drawable glass;
+    private final Button go;
     private boolean live, ignore;
     private String sent = "";
 
@@ -58,16 +62,30 @@ final class SearchPanel extends LinearLayout {
         prefs = WatchService.prefs(c);
         setOrientation(VERTICAL);
 
-        addView(Ui.title(c, "Search"));
-        LinearLayout top = Ui.row(c);
+        // Search and Type are two modes of one page. Each shows only the controls it uses.
+        LinearLayout header = Ui.pageHeader(c, "Search");
+        mode = Kit.segmented(c, new String[] {"Search", "Type"}, 0, new Kit.OnPick() {
+            @Override
+            public void picked(int index) {
+                setLive(index == 1);
+            }
+        });
+        mode.setContentDescription("Search or type on the PC");
+        LayoutParams mlp = new LayoutParams(0, Ui.dp(c, 40), 1f);
+        mlp.leftMargin = Ui.dp(c, 16);
+        header.addView(mode, mlp);
+        addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        top = Ui.row(c);
         field = new EditText(c);
-        Ui.searchField(c, field, "Search on the PC, or w Eiffel Tower");
+        Ui.searchField(c, field, HINT_SEARCH);
+        glass = field.getCompoundDrawables()[0];
         field.setInputType(InputType.TYPE_CLASS_TEXT);
         field.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int action, KeyEvent e) {
-                if (live) enter();  // only on keyboards that still show Go. Return makes a new line in Live.
+                if (live) enter();  // only on keyboards that still show Go. Return makes a new line in Type.
                 else run(field.getText().toString(), chosen);
                 return true;
             }
@@ -86,7 +104,6 @@ final class SearchPanel extends LinearLayout {
                 if (live && !ignore) mirror(s.toString());
             }
         });
-        // Live mode grows the box to 4 lines, so earlier lines of a message stay in view.
         top.addView(field, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         go = Ui.accentButton(c, "Search");
         go.setOnClickListener(new OnClickListener() {
@@ -98,65 +115,41 @@ final class SearchPanel extends LinearLayout {
         LayoutParams glp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44));
         glp.leftMargin = Ui.dp(c, 8);
         top.addView(go, glp);
-        // Type on PC writes the box into whatever has the cursor on the PC, such as a chat, and never sends.
-        type = Ui.button(c, "Type on PC");
-        type.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                typeOnPc(field.getText().toString());
-            }
-        });
-        // Their own row, so the search box keeps its width and nothing is cut off at large text.
-        LinearLayout typing = Ui.row(c);
-        typing.addView(type, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
-        // Enter on the PC: sends a chat message, or starts a new line in Word.
+        addView(top, below(c));
+
+        // Type mode only: Enter sends a chat message or starts a new line in Word.
+        // New line is Shift+Enter, a new line in chats such as Messenger, where Enter sends.
+        keys = Ui.row(c);
         Button enter = Ui.button(c, "Enter");
         enter.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (live) enter();
-                else client.request("input.key", DockClient.args("key", "enter", "mods", new JSONArray()), failed());
+                enter();
             }
         });
-        typing.addView(enter, glp);
-        // Shift+Enter: a new line in chats such as Messenger, where Enter sends. In Word it breaks the line too.
+        keys.addView(enter, Ui.cell(c, 0, 2, Ui.dp(c, 44)));
         Button newLine = Ui.button(c, "New line");
         newLine.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                JSONArray shift = new JSONArray().put("shift");
-                if (live) {
-                    // A line break in the box. mirror() turns it into Shift+Enter on the PC.
-                    field.getText().insert(field.getSelectionEnd() < 0 ? field.length() : field.getSelectionEnd(), "\n");
-                } else {
-                    client.request("input.key", DockClient.args("key", "enter", "mods", shift), failed());
-                }
+                // A line break in the box. mirror() turns it into Shift+Enter on the PC.
+                field.getText().insert(field.getSelectionEnd() < 0 ? field.length() : field.getSelectionEnd(), "\n");
             }
         });
-        typing.addView(newLine, glp);
-        typing.addView(Ui.spacer(c));
-        typing.addView(Ui.text(c, "Live", 17, Ui.TEXT));
-        liveSwitch = new Kit.Switch(c, prefs.getBoolean(PREF_LIVE, false));
-        liveSwitch.setContentDescription("Live typing on the PC");
-        liveSwitch.setOnFlip(new Kit.OnFlip() {
-            @Override
-            public void flipped(boolean on) {
-                setLive(on);
-            }
-        });
-        typing.addView(liveSwitch);
-        addView(top, Ui.fillWidth(c, 4));
-        addView(typing, Ui.fillWidth(c, 4));
-        setLive(prefs.getBoolean(PREF_LIVE, false));
+        keys.addView(newLine, Ui.cell(c, 1, 2, Ui.dp(c, 44)));
+        addView(keys, below(c));
 
+        // Search mode only: the presets, then Recent.
         HorizontalScrollView scroll = new HorizontalScrollView(c);
         scroll.setHorizontalScrollBarEnabled(false);
         chips = Ui.row(c);
         scroll.addView(chips);
-        addView(scroll, Ui.fillWidth(c, 4));
+        chipScroll = scroll;
+        addView(scroll, below(c));
 
-        LinearLayout headRow = Ui.row(c);
-        headRow.setGravity(Gravity.CENTER_VERTICAL);
+        // Recent and Clear share one text baseline. Clear is 48 dp tall, the minimum touch target.
+        headRow = Ui.row(c);
+        headRow.setGravity(Gravity.TOP);
         TextView head = Ui.header(c, "Recent");
         headRow.addView(head);
         headRow.addView(Ui.spacer(c));
@@ -172,13 +165,22 @@ final class SearchPanel extends LinearLayout {
                 toast("Recent searches cleared");
             }
         });
-        headRow.addView(clearAll, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 40)));
+        headRow.addView(clearAll, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 48)));
         addView(headRow, Ui.fillWidth(c, 0));
         ScrollView rs = new ScrollView(c);
         recent = Ui.column(c);
         rs.addView(recent);
+        recentScroll = rs;
         addView(rs, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
         showRecent();
+        setLive(prefs.getBoolean(PREF_LIVE, false));
+    }
+
+    /** A full-width row under the one above, 8 dp apart. */
+    private static LayoutParams below(Context c) {
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(c, 8);
+        return lp;
     }
 
     /** Reloads the presets from the PC. Called when the page opens and when the PC's presets change. */
@@ -214,14 +216,16 @@ final class SearchPanel extends LinearLayout {
         chip.setClickable(true);
         chip.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 14), 0);
         chip.setContentDescription(name);
+        // Every icon sits in the same gray tile, so site icons, line icons and letters look alike.
         FrameLayout box = new FrameLayout(c);
-        int s = Ui.dp(c, 30);
-        TextView letters = Ui.strong(c, id.length() == 0 ? "" : Ui.initials(name), 12, 0xFFFFFFFF);
+        box.setBackground(Ui.rounded(c, Ui.SURFACE_HI, 8));
+        int s = Ui.dp(c, 32), in = Ui.dp(c, 5);
+        TextView letters = Ui.strong(c, id.length() == 0 ? "" : Ui.initials(name), 12, Ui.TEXT);
         letters.setGravity(Gravity.CENTER);
-        if (id.length() > 0) letters.setBackground(Ui.rounded(c, Ui.colorFor(id), 8));
         box.addView(letters, new FrameLayout.LayoutParams(s, s));
         ImageView image = new ImageView(c);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setPadding(in, in, in, in);
         if (id.length() == 0) image.setImageDrawable(new Icon(Icon.Kind.SEARCH, Ui.ACCENT));
         else image.setVisibility(GONE);
         box.addView(image, new FrameLayout.LayoutParams(s, s));
@@ -296,9 +300,6 @@ final class SearchPanel extends LinearLayout {
                 Icon.Kind kind = builtin(r.optString("builtin", ""));
                 if (kind != null) {
                     view.setImageDrawable(new Icon(kind, Ui.TEXT));
-                    view.setPadding(Ui.dp(getContext(), 3), Ui.dp(getContext(), 3), Ui.dp(getContext(), 3),
-                            Ui.dp(getContext(), 3));
-                    view.setBackground(Ui.rounded(getContext(), Ui.SURFACE_HI, 8));
                     view.setVisibility(VISIBLE);
                 }
             }
@@ -337,23 +338,39 @@ final class SearchPanel extends LinearLayout {
         });
     }
 
-    /** Live on: what you write appears on the PC at once. Search and Type on PC hide, the text is already there. */
+    /**
+     * Type mode: what you write appears on the PC at once. The box fills the page, Enter and New line sit under it,
+     * and the presets and Recent hide. Search mode is the box, Search, the presets and Recent.
+     */
     void setLive(boolean on) {
         live = on;
         prefs.edit().putBoolean(PREF_LIVE, on).commit();
-        if (liveSwitch.isOn() != on) liveSwitch.set(on, false);
-        // Live: several lines, and the phone keyboard's return key starts a new line like New line does.
+        Kit.choose(mode, on ? 1 : 0);
+        // Type: several lines, and the phone keyboard's return key starts a new line like New line does.
         field.setSingleLine(!on);
         field.setInputType(on ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES : InputType.TYPE_CLASS_TEXT);
-        field.setMaxLines(on ? 4 : 1);
+        field.setMaxLines(on ? Integer.MAX_VALUE : 1);
         field.setMinHeight(Ui.dp(getContext(), 44));  // setSingleLine resets it to one line of text
-        int pad = on ? Ui.dp(getContext(), 10) : 0;
+        field.setGravity(on ? Gravity.TOP | Gravity.START : Gravity.CENTER_VERTICAL | Gravity.START);
+        int pad = on ? Ui.dp(getContext(), 12) : 0;
         field.setPadding(Ui.dp(getContext(), 14), pad, Ui.dp(getContext(), 14), pad);
+        // No magnifier while typing: nothing is searched.
+        field.setCompoundDrawables(on ? null : glass, null, null, null);
+        field.setHint(on ? HINT_TYPE : HINT_SEARCH);
+        field.setLayoutParams(new LayoutParams(0, on ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT, 1f));
+        LayoutParams tlp = below(getContext());
+        if (on) {
+            tlp.height = 0;
+            tlp.weight = 1f;
+        }
+        top.setLayoutParams(tlp);
         go.setVisibility(on ? GONE : VISIBLE);
-        type.setVisibility(on ? GONE : VISIBLE);
-        field.setHint(on ? "Live: what you write appears on the PC" : "Search on the PC, or w Eiffel Tower");
-        clearBox();  // text written before is not on the PC, so live starts from an empty box
+        keys.setVisibility(on ? VISIBLE : GONE);
+        chipScroll.setVisibility(on ? GONE : VISIBLE);
+        headRow.setVisibility(on ? GONE : VISIBLE);
+        recentScroll.setVisibility(on ? GONE : VISIBLE);
+        clearBox();  // text written before is not on the PC, so typing starts from an empty box
     }
 
     /** CI only: sample text in the box, not sent anywhere, to picture Live with two lines. */
@@ -389,33 +406,6 @@ final class SearchPanel extends LinearLayout {
         field.setText("");
         ignore = false;
         sent = "";
-    }
-
-    /** Typed text is a message, not a search, so it stays out of Recent. */
-    private void typeOnPc(String text) {
-        if (text.length() == 0) {
-            toast("Write something to type on the PC");
-            return;
-        }
-        client.request("input.text", DockClient.args("text", Rules.forTyping(text)), new DockClient.Callback() {
-            @Override
-            public void done(JSONObject r) {
-                if (!r.optBoolean("ok")) {
-                    toast(r.optString("error", "Typing failed"));
-                    return;
-                }
-                field.setText("");
-            }
-        });
-    }
-
-    private DockClient.Callback failed() {
-        return new DockClient.Callback() {
-            @Override
-            public void done(JSONObject r) {
-                if (!r.optBoolean("ok")) toast(r.optString("error", "Failed"));
-            }
-        };
     }
 
     private void remember(String text) {

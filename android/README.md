@@ -34,18 +34,17 @@ App icons all get the same rounded-square shape. Names can use two lines. The gr
 
 - Apps: tap a tile to open it on the PC. Long press a tile to drag it. Drop it on another tile to move it there, or on the red bar to unpin. Its icons are + to pin more apps and the dots for Arrange.
 - Search: type in the box and tap Search. Auto picks the place: a keyword like `w Eiffel Tower` or `map pizza near me`, a site like `youtube` or `github.com`, the app in front on the PC, then the default search. Tap a preset chip to choose one yourself. Long press a chip to see its keyword. Your last 10 searches sit below, one tap to repeat.
-- Type on PC, Enter and New line sit in a row under the search box. Type on PC writes the box into whatever has the cursor on the PC, such as a chat or Word, and never presses Enter. Line breaks become spaces, so nothing is sent by accident. Enter presses Enter on the PC: it sends a chat message, or starts a new line in Word. New line presses Shift+Enter, which starts a new line in chats such as Messenger without sending. Typed text is not saved in Recent.
-- The Live switch in that row mirrors the box to the PC as you write. When autocorrect changes a word, only the changed letters are deleted and typed again on the PC. Search and Type on PC hide while Live is on. The box grows to 4 lines and keeps the whole message. New line, or the return key on the phone keyboard, adds a line break that goes to the PC as Shift+Enter. Enter presses Enter on the PC and clears the box. If you click into another box on the PC mid-word, the next correction deletes letters there, so finish the word first.
+- Search and Type switch the page at the top. Search shows the box, the Search button, the preset chips and Recent. Type is always live: the box fills the page and is mirrored to the PC as you write, into whatever has the cursor, such as a chat or Word. When autocorrect changes a word, only the changed letters are deleted and typed again on the PC. Enter and New line sit under the box. Enter presses Enter on the PC and clears the box: it sends a chat message, or starts a new line in Word. New line, or the return key on the phone keyboard, adds a line break that goes to the PC as Shift+Enter, a new line in chats such as Messenger without sending. Typed text is not saved in Recent. If you click into another box on the PC mid-word, the next correction deletes letters there, so finish the word first.
 - Playing: album art, title, artist, album and a progress bar you can drag to seek. Play, skip, shuffle and repeat. A slider and mute button set the PC volume, the same level as the taskbar. The -5 and +5 buttons move a video or song by 5 seconds, even with its window in the background. Opening Spotify or another music app from Apps jumps here. A player that starts playing takes over, and a paused one stays until another starts. The app name at the top has an arrow: tap it to pick which player to control. Firefox, Chrome and Edge show by name.
 - Shortcuts: tiles for the app in front on the PC. The pad name at the top opens a list: Follow the app in front, or one pad that stays. While it follows, the name reads "Auto: Figma".
 - Controls: six tiles for Lock, Screen off, Sleep, Show desktop, Task Manager and Capture. Sleep asks first. Shut down sits below the tiles in red and also asks first. Sound has the PC volume on top, then one line per app playing sound, each with a slider and a mute button. The list reloads every 5 seconds while the page is open.
 - Capture (from Controls, Back returns there): screenshot, snip a region (Win+Shift+S on Windows), record, picture to the PC clipboard and files to Downloads. Files to Downloads takes several files or photos at once on Android 4.3 and newer. Clipboard text: Phone to PC and PC to phone.
-- Touch: switch between Touchpad, Keyboard and Sign at the top. Pointer speed (Slow, Normal or Fast) sits in the touchpad's top corner.
+- Touch: switch between Touchpad, Keyboard and Sign at the top. Pointer speed (Slow, Normal or Fast) sits next to the mouse buttons, under the touchpad.
   - Touchpad: one finger moves. Tap to click. Two finger tap is right click, three finger tap is middle click. Two fingers scroll. Hold Left and move to drag.
   - Keyboard: type in the box and the text goes to the PC as you type. Tap Ctrl, Alt, Shift or Win before a key to make a shortcut.
   - Sign: draw with your finger. Send to PC puts a PNG with a clear background on the clipboard. Paste it with Ctrl+V.
 - Stats: CPU, GPU, memory, network and disk graphs for the last minute, plus the busiest apps. Temperatures and fan speeds show when the PC can read them.
-- Settings: the PC, Open when your PC starts and Disconnect at the top, then a short list of four groups. Disconnect asks first. Each group opens its own page, and Back or Settings at the top returns to the list.
+- Settings: the PC, Start with the PC and Disconnect at the top, then a short list of four groups. Disconnect asks first. Each group opens its own page, and Back or Settings at the top returns to the list.
   - Display: Appearance (Automatic, Light or Dark), accent color, app icon size and app labels. With labels off, Apps shows only the icons, a little bigger.
   - Idle screen: its color, its tiles, when it shows, and Preview.
   - Buttons and feedback: tap vibration and the volume buttons switch.
@@ -72,9 +71,9 @@ Pair with a QR code: when you click Pair new phone, the PC shows a QR code. Scan
 
 After the phone has connected once, the connect page shows Turn on your PC when it cannot find that PC. It sends a Wake-on-LAN signal, which can turn on a PC that sleeps or is shut down. The PC must allow it. See the host README.
 
-## Open when your PC starts
+## Start with the PC
 
-Turn on Open when your PC starts at the top of Settings. The same switch is on the connect page, under Other ways to connect. Turn it off in Settings when someone else uses the PC and the phone should stay asleep. The lock screen option, the status and Fix permissions stay on the connect page.
+Turn on Start with the PC at the top of Settings. The same switch is on the connect page, under Other ways to connect. Turn it off in Settings when someone else uses the PC and the phone should stay asleep. The lock screen option, the status and Fix permissions stay on the connect page.
 
 - A small background service sends the discovery probe every 5 seconds while charging and every 60 seconds on battery.
 - When a paired PC answers after being off, or after the PC app restarted, the phone turns its screen on, opens the dock and connects.
@@ -120,7 +119,7 @@ adb shell am start -n dev.mobiledock/.MainActivity --ez demo true --ei page 0
 Pages: -1 connect, 0 Apps, 1 Search, 2 Playing, 3 Shortcuts, 4 Controls, 5 Capture, 6 Touch, 7 Stats, 8 Settings, 99 the night clock.
 On page 8, `--ei settings_page N` opens a Settings page: 0 the list, 1 Display, 2 Idle screen, 3 Buttons and feedback, 4 Updates, 5 the big tile picker.
 `--ez labels false` saves Labels under app icons as off, `--ez labels true` turns it back on.
-On page -1, `--es connect_state searching|found|none` fills the PC list with sample PCs, and `--ei connect_page N` opens one of the other ways to connect: 0 the list, 1 Enter address, 2 USB cable, 3 Open when your PC starts.
+On page -1, `--es connect_state searching|found|none` fills the PC list with sample PCs, and `--ei connect_page N` opens one of the other ways to connect: 0 the list, 1 Enter address, 2 USB cable, 3 Start with the PC.
 On page 99, `--ei idle_main`, `--ei idle_tiles`, `--ei idle_color` and `--es idle_order` pick the tiles, color and order. idle_tiles adds up the side tiles: 1 Date, 2 Calendar, 4 Playing, 8 Battery, 32 Clock.
 
 ## Release signing

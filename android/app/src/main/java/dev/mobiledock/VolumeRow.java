@@ -75,9 +75,9 @@ final class VolumeRow extends LinearLayout {
         TextView label = Ui.text(c, name, 15, Ui.TEXT);
         label.setSingleLine(true);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        // The slider gets 60 percent of the room. Long names end in "…".
-        addView(label, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        addView(bar, new LayoutParams(0, Ui.dp(c, 44), 1.5f));
+        // The name gets a bit more room than the slider, so "System sounds" fits. Longer names end in "…".
+        addView(label, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1.2f));
+        addView(bar, new LayoutParams(0, Ui.dp(c, 44), 1f));
         addView(mute);
     }
 

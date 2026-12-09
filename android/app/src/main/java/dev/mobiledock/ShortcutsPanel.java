@@ -33,9 +33,7 @@ final class ShortcutsPanel extends LinearLayout {
         this.client = client;
         setOrientation(VERTICAL);
 
-        LinearLayout header = Ui.row(c);
-        TextView title = Ui.title(c, "Shortcuts");
-        header.addView(title);
+        LinearLayout header = Ui.pageHeader(c, "Shortcuts");
         header.addView(Ui.spacer(c));
         padButton = Ui.button(c, "Pad");
         Icon chevron = new Icon(Icon.Kind.CHEVRON, Ui.ACCENT);  // the pill opens a list
@@ -48,8 +46,8 @@ final class ShortcutsPanel extends LinearLayout {
                 choosePad();
             }
         });
-        header.addView(padButton, Ui.wrap(c, 4));
-        addView(header, Ui.fillWidth(c, 4));
+        header.addView(padButton, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
+        addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         ScrollView scroll = new ScrollView(c);
         grid = Ui.column(c);
@@ -165,14 +163,11 @@ final class ShortcutsPanel extends LinearLayout {
                     run(pad.optString("id"), index);
                 }
             });
-            LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
-            int m = Ui.dp(c, 4);
-            lp.setMargins(m, m, m, m);
-            row.addView(tile, lp);
+            row.addView(tile, Ui.cell(c, i % columns, columns, LayoutParams.MATCH_PARENT));
         }
+        // Empty cells fill the last row with the same gaps, so its tiles line up with the columns above.
         for (int k = tiles.length() % columns; k != 0 && k < columns; k++) {
-            LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
-            row.addView(new View(c), lp);
+            row.addView(new View(c), Ui.cell(c, k, columns, LayoutParams.MATCH_PARENT));
         }
     }
 

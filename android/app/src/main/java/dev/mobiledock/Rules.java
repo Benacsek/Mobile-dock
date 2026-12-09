@@ -8,10 +8,6 @@ final class Rules {
     }
 
     /**
-     * Text for "Type on PC": line breaks become spaces, since a typed line break presses Enter and would
-     * send a chat message. The Enter button is the way to send or start a new line. 2000 characters at most.
-     */
-    /**
      * Live typing: how many characters to delete on the PC and what to type, to turn sent into now.
      * Only the changed end is redone, so an autocorrected word costs a few Backspaces, not the whole line.
      * Deletes count whole characters, so an emoji is one Backspace.
@@ -21,11 +17,6 @@ final class Rules {
         while (p < max && sent.charAt(p) == now.charAt(p)) p++;
         if (p > 0 && p < sent.length() && Character.isHighSurrogate(sent.charAt(p - 1))) p--;
         return new Object[] {sent.codePointCount(p, sent.length()), now.substring(p)};
-    }
-
-    static String forTyping(String text) {
-        String s = text.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
-        return s.length() > 2000 ? s.substring(0, 2000) : s;
     }
 
     /** Private network addresses only, the same ranges the PC accepts. Used for QR pairing links. */
