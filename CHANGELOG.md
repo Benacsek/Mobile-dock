@@ -4,6 +4,10 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.15
+
+- Search: a New line button next to Enter. It presses Shift+Enter, which starts a new line in Messenger and other chats, where Enter sends the message. With Live on it also clears the box for the next line.
+
 ## 2.6.14
 
 - Search: a Live switch next to Type on PC. With it on, what you write on the phone appears on the PC at once, with autocorrect. Enter, or Go on the phone keyboard, presses Enter on the PC and clears the box.

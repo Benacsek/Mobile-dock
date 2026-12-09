@@ -118,6 +118,21 @@ final class SearchPanel extends LinearLayout {
             }
         });
         typing.addView(enter, glp);
+        // Shift+Enter: a new line in chats such as Messenger, where Enter sends. In Word it breaks the line too.
+        Button newLine = Ui.button(c, "New line");
+        newLine.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                JSONArray shift = new JSONArray().put("shift");
+                if (live) {
+                    client.fire("input.key", DockClient.args("key", "enter", "mods", shift));
+                    clearBox();  // the next line starts fresh, as after Enter
+                } else {
+                    client.request("input.key", DockClient.args("key", "enter", "mods", shift), failed());
+                }
+            }
+        });
+        typing.addView(newLine, glp);
         typing.addView(Ui.spacer(c));
         typing.addView(Ui.text(c, "Live", 17, Ui.TEXT));
         liveSwitch = new Kit.Switch(c, prefs.getBoolean(PREF_LIVE, false));
