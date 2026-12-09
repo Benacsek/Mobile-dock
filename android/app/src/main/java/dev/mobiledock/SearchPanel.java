@@ -68,10 +68,17 @@ final class SearchPanel extends LinearLayout {
             @Override
             public void picked(int index) {
                 setLive(index == 1);
+                // The controls of the new mode fade in, like a new page.
+                Kit.enter(top);
+                if (index == 0) {
+                    Kit.enter(chipScroll);
+                    Kit.enter(headRow);
+                    Kit.enter(recentScroll);
+                }
             }
         });
         mode.setContentDescription("Search or type on the PC");
-        LayoutParams mlp = new LayoutParams(0, Ui.dp(c, 40), 1f);
+        LayoutParams mlp = new LayoutParams(0, Ui.dp(c, 44), 1f);
         mlp.leftMargin = Ui.dp(c, 16);
         header.addView(mode, mlp);
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
@@ -123,6 +130,7 @@ final class SearchPanel extends LinearLayout {
         // Search mode only: the presets, then Recent.
         HorizontalScrollView scroll = new HorizontalScrollView(c);
         scroll.setHorizontalScrollBarEnabled(false);
+        Kit.fadeSideEdges(scroll);  // a chip cut at the edge fades out, so it reads as more to scroll, not a bug
         chips = Ui.row(c);
         scroll.addView(chips);
         chipScroll = scroll;
@@ -195,6 +203,7 @@ final class SearchPanel extends LinearLayout {
         chip.setTag(id);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setClickable(true);
+        Kit.springy(chip);
         chip.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 14), 0);
         chip.setContentDescription(name);
         // Every icon sits in the same gray tile, so site icons, line icons and letters look alike.
@@ -469,10 +478,18 @@ final class SearchPanel extends LinearLayout {
             remove.setClickable(true);
             remove.setBackground(Ui.pressable(c, 0x00000000, Ui.SELECTED, 21));
             remove.setContentDescription("Remove " + text);
+            final LinearLayout gone = row;
             remove.setOnClickListener(new OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    forget(text);
+                    // The row fades and folds shut, then the list is drawn again without it.
+                    v.setEnabled(false);
+                    Kit.collapse(gone, new Runnable() {
+                        @Override
+                        public void run() {
+                            forget(text);
+                        }
+                    });
                 }
             });
             int rs = Ui.dp(c, 42);

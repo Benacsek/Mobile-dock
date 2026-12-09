@@ -165,8 +165,8 @@ final class Kit {
 
     /** Apple's segmented control: a gray capsule, the chosen segment raised. At most 5 segments on a phone. */
     static LinearLayout segmented(Context c, String[] items, int chosen, final OnPick pick) {
-        final LinearLayout bar = Ui.row(c);
-        bar.setBackground(Ui.rounded(c, Ui.SURFACE_HI, 19));
+        final Segmented bar = new Segmented(c);
+        bar.setBackground(Ui.rounded(c, Ui.SURFACE_HI, 22));
         int p = Ui.dp(c, 2);
         bar.setPadding(p, p, p, p);
         for (int i = 0; i < items.length; i++) {
@@ -182,19 +182,148 @@ final class Kit {
                     pick.picked(index);
                 }
             });
-            bar.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(c, 36), 1f));
+            bar.addView(seg, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         }
         choose(bar, chosen);
-        bar.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, 40)));
+        bar.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, 44)));
         return bar;
     }
 
-    /** Raises the chosen segment and lowers the rest. */
+    /** Raises the chosen segment. The raised thumb slides over from the old one. */
     static void choose(LinearLayout bar, int chosen) {
         for (int i = 0; i < bar.getChildCount(); i++) {
-            TextView seg = (TextView) bar.getChildAt(i);
-            seg.setTypeface(i == chosen ? Ui.semibold() : Ui.regular());
-            seg.setBackground(i == chosen ? Ui.rounded(bar.getContext(), Ui.DARK ? 0xFF636366 : 0xFFFFFFFF, 17) : null);
+            ((TextView) bar.getChildAt(i)).setTypeface(i == chosen ? Ui.semibold() : Ui.regular());
+        }
+        if (bar instanceof Segmented) ((Segmented) bar).pick(chosen);
+    }
+
+    /** The bar of a segmented control. It draws the thumb under the labels so the thumb can move. */
+    static final class Segmented extends LinearLayout {
+        private final Glide thumb;
+        private int chosen = -1;
+
+        Segmented(Context c) {
+            super(c);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            thumb = new Glide(this, Ui.DARK ? 0xFF636366 : 0xFFFFFFFF, Ui.dp(c, 20));
+        }
+
+        void pick(int index) {
+            boolean animate = chosen != -1 && chosen != index;
+            chosen = index;
+            thumb.moveTo(getChildAt(index), animate);
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            if (chosen >= 0 && (changed || !thumb.placed())) thumb.moveTo(getChildAt(chosen), false);
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas c) {
+            thumb.draw(c);
+            super.dispatchDraw(c);
+        }
+    }
+
+    /** The edge of a scrolling page fades out while more is hidden past it, which shows that it scrolls. */
+    static void fadeEdges(View scroll) {
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(Ui.dp(scroll.getContext(), 28));
+    }
+
+    /** The same for a row that scrolls sideways. */
+    static void fadeSideEdges(View scroll) {
+        scroll.setHorizontalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(Ui.dp(scroll.getContext(), 28));
+    }
+
+    /** A page fades in and rises 12 dp into place. The phone's animation speed setting applies, so "off" means off. */
+    static void enter(View page) {
+        page.animate().cancel();
+        page.setAlpha(0f);
+        page.setTranslationY(Ui.dp(page.getContext(), 12));
+        page.animate().alpha(1f).translationY(0f).setDuration(220)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
+    }
+
+    /** A row fades out while its height folds to nothing. Then done runs. */
+    static void collapse(final View row, final Runnable done) {
+        final android.view.ViewGroup.LayoutParams lp = row.getLayoutParams();
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofInt(row.getHeight(), 0);
+        a.setDuration(200);
+        a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        a.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator v) {
+                lp.height = (Integer) v.getAnimatedValue();
+                row.setAlpha(v.getAnimatedFraction() > 0.5f ? 0f : 1f - v.getAnimatedFraction() * 2f);
+                row.setLayoutParams(lp);
+            }
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator x) {
+                done.run();
+            }
+        });
+        a.start();
+    }
+
+    /**
+     * A button gives under the finger: it shrinks a few dp while pressed and springs back on release.
+     * The listener returns false, so clicks and long presses still work.
+     */
+    static void springy(View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, MotionEvent e) {
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    // About 4 dp smaller, so a wide button moves as much at its edges as a small one.
+                    float size = Math.max(view.getWidth(), view.getHeight());
+                    float s = size <= 0 ? 0.96f : Math.max(0.94f, 1f - Ui.dp(view.getContext(), 8) / size);
+                    view.animate().scaleX(s).scaleY(s).setDuration(90)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                            .setInterpolator(new android.view.animation.OvershootInterpolator(2.5f)).start();
+                }
+                return false;
+            }
+        });
+    }
+
+    /** A sidebar that draws the open page's highlight under its items, so the highlight can slide between them. */
+    static final class GlideColumn extends LinearLayout {
+        private final Glide highlight;
+        private View target;
+
+        GlideColumn(Context c) {
+            super(c);
+            setOrientation(VERTICAL);
+            highlight = new Glide(this, Ui.SELECTED, Ui.dp(c, 12));
+        }
+
+        /** Highlights an item, or nothing for null. */
+        void select(View item, boolean animate) {
+            target = item;
+            if (item == null) highlight.hide();
+            else highlight.moveTo(item, animate);
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            if (target != null && (changed || !highlight.placed())) highlight.moveTo(target, false);
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas c) {
+            highlight.draw(c);
+            super.dispatchDraw(c);
         }
     }
 
@@ -211,18 +340,95 @@ final class Kit {
         track.setLayerInset(0, 0, inset, 0, inset);
         track.setLayerInset(1, 0, inset, 0, inset);
         bar.setProgressDrawable(track);
-        // A 28 dp circle: small enough that the track shows on both sides of it.
-        GradientDrawable thumb = Ui.rounded(c, 0xFFFFFFFF, 14);
-        thumb.setSize(Ui.dp(c, 28), Ui.dp(c, 28));
-        // In light mode a white knob sits on a white card, so it gets a gray rim: 5:1 against white.
-        thumb.setStroke(Ui.dp(c, 1), Ui.DARK ? 0x00000000 : Ui.MUTED);
-        bar.setThumb(thumb);
+        // A 28 dp circle: small enough that the track shows on both sides of it. It grows to 32 dp while dragged.
+        bar.setThumb(new Knob(c));
         // Half the thumb: its center then travels exactly from one end of the track to the other.
-        bar.setThumbOffset(Ui.dp(c, 14));
-        bar.setMinimumHeight(Ui.dp(c, 28));
-        int pad = Ui.dp(c, 14);
+        bar.setThumbOffset(Ui.dp(c, 16));
+        bar.setMinimumHeight(Ui.dp(c, 32));
+        int pad = Ui.dp(c, 16);
         bar.setPadding(pad, 0, pad, 0);
         bar.setBackground(null);
+    }
+
+    /** The round white slider thumb. It swells while the finger holds it, and settles back on release. */
+    static final class Knob extends Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float rest, held;
+        private final int size;
+        private float radius;
+        private boolean pressed;
+        private android.animation.ValueAnimator run;
+
+        Knob(Context c) {
+            fill.setColor(0xFFFFFFFF);
+            // In light mode a white knob sits on a white card, so it gets a gray rim: 5:1 against white.
+            rim.setStyle(Paint.Style.STROKE);
+            rim.setStrokeWidth(Ui.dp(c, 1));
+            rim.setColor(Ui.DARK ? 0x00000000 : Ui.MUTED);
+            rest = Ui.dp(c, 14);
+            held = Ui.dp(c, 16);
+            size = Ui.dp(c, 32);
+            radius = rest;
+        }
+
+        @Override
+        public boolean isStateful() {
+            return true;
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            boolean now = false;
+            for (int s : state) if (s == android.R.attr.state_pressed) now = true;
+            if (now == pressed) return false;
+            pressed = now;
+            if (run != null) run.cancel();
+            run = android.animation.ValueAnimator.ofFloat(radius, now ? held : rest);
+            run.setDuration(now ? 120 : 220);
+            run.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                    radius = (Float) a.getAnimatedValue();
+                    invalidateSelf();
+                }
+            });
+            run.start();
+            return true;
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float r = radius - rim.getStrokeWidth() / 2f;
+            c.drawCircle(b.exactCenterX(), b.exactCenterY(), r, fill);
+            if (rim.getColor() != 0) c.drawCircle(b.exactCenterX(), b.exactCenterY(), r, rim);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return size;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return size;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            fill.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter f) {
+            fill.setColorFilter(f);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     /**

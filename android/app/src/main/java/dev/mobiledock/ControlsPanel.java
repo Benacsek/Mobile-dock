@@ -219,6 +219,7 @@ final class ControlsPanel extends ScrollView {
         t.setBackground(Ui.pressable(c, 0x00000000, Ui.PRESSED, 14));
         t.setClickable(true);
         t.setOnClickListener(click);
+        Kit.springy(t);
         t.setContentDescription(label);
         View icon = Ui.iconTile(c, kind, color);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36));

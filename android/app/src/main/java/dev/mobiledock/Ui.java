@@ -338,6 +338,7 @@ final class Ui {
         b.setPadding(dp(c, 18), 0, dp(c, 18), 0);
         // Flat like the rest of the app: no raised shadow in light mode.
         if (android.os.Build.VERSION.SDK_INT >= 21) b.setStateListAnimator(null);
+        Kit.springy(b);
         return b;
     }
 
@@ -437,6 +438,7 @@ final class Ui {
         b.setFocusable(true);
         b.setContentDescription(spoken(kind));  // screen readers read this, since the button has no text
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        Kit.springy(b);
         return b;
     }
 

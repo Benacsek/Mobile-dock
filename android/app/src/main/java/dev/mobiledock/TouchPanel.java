@@ -30,7 +30,7 @@ final class TouchPanel extends LinearLayout {
         });
         // The page name on the left, the switch beside it, like the Search page.
         LinearLayout header = Ui.pageHeader(c, "Touch");
-        LayoutParams slp = new LayoutParams(0, Ui.dp(c, 40), 1f);
+        LayoutParams slp = new LayoutParams(0, Ui.dp(c, 44), 1f);
         slp.leftMargin = Ui.dp(c, 16);
         header.addView(seg, slp);
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));

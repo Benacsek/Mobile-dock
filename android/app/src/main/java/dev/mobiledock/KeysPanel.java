@@ -26,6 +26,7 @@ final class KeysPanel extends LinearLayout {
         this.client = client;
         setOrientation(VERTICAL);
         ScrollView scroll = new ScrollView(c);
+        Kit.fadeEdges(scroll);  // a small phone sees the rows below fade out, so it knows to scroll
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout page = Ui.column(c);
         page.setPadding(0, 0, 0, Ui.dp(c, 12));

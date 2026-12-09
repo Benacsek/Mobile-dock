@@ -144,7 +144,7 @@ final class PadPanel extends LinearLayout {
         }
     }
 
-    /** The Slow, Normal, Fast control. Picking one draws it again with the new choice raised. */
+    /** The Slow, Normal, Fast control. The raised thumb slides to the new choice. */
     private void addSpeed(final Context c) {
         if (speedBar != null) buttons.removeView(speedBar);
         int chosen = 1;
@@ -153,11 +153,10 @@ final class PadPanel extends LinearLayout {
             @Override
             public void picked(int index) {
                 speed = SPEEDS[index];
-                addSpeed(c);
             }
         });
         speedBar.setContentDescription("Pointer speed");
-        LayoutParams lp = new LayoutParams(Ui.dp(c, 216), Ui.dp(c, 40));
+        LayoutParams lp = new LayoutParams(Ui.dp(c, 216), Ui.dp(c, 56));
         lp.leftMargin = Ui.dp(c, 12);
         buttons.addView(speedBar, lp);
     }

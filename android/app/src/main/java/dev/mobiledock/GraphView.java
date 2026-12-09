@@ -24,7 +24,8 @@ final class GraphView extends View {
         this.fixedMax = fixedMax;
         this.colors = colors;
         data = new float[colors.length][POINTS];
-        grid.setColor(Ui.LINE);
+        // Half as strong as a divider line, so the grid sits behind the data instead of competing with it.
+        grid.setColor((Ui.LINE & 0x00FFFFFF) | ((Ui.LINE >>> 25) << 24));
         grid.setStrokeWidth(1);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(Ui.dp(c, 2));

@@ -264,6 +264,7 @@ final class AppsPanel extends LinearLayout {
         LinearLayout t = Ui.column(c);
         t.setGravity(Gravity.CENTER);
         t.setBackground(Ui.pressable(c, 0x00000000, Ui.SELECTED, 18));  // iOS home screen: no card
+        Kit.springy(t);
         if (arrange) t.setRotation(index % 2 == 0 ? -1.5f : 1.5f);
         t.setPadding(Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6));
 

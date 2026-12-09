@@ -25,8 +25,9 @@ final class CapturePanel extends ScrollView {
     CapturePanel(Context c, final DockClient client, final Actions actions, final Runnable back) {
         super(c);
         setVerticalScrollBarEnabled(false);
+        // On a short screen the bottom fades out, so you can see that the page scrolls.
+        Kit.fadeEdges(this);
         LinearLayout page = Ui.column(c);
-        page.setPadding(0, 0, 0, Ui.dp(c, 12));
         addView(page);
         // Opened from Controls, so a back link sits above the title, like iOS.
         TextView up = Ui.text(c, "\u2039 Controls", 17, Ui.ACCENT);
@@ -95,7 +96,10 @@ final class CapturePanel extends ScrollView {
             }
         }));
         right.addView(send);
-        right.addView(Ui.header(c, "Clipboard text"));
+        // A smaller gap above the second group, so both columns fit on a phone without scrolling.
+        TextView clipHead = Ui.header(c, "Clipboard text");
+        clipHead.setPadding(clipHead.getPaddingLeft(), Ui.dp(c, 8), clipHead.getPaddingRight(), clipHead.getPaddingBottom());
+        right.addView(clipHead);
         LinearLayout clip = Ui.card(c);
         clip.addView(row(c, Icon.Kind.CLIPBOARD, 0xFFFF8D28, "Phone to PC", new OnClickListener() {
             @Override

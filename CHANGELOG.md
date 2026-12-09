@@ -4,6 +4,19 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.21
+
+- Smoother everywhere: a new page fades and rises into place. The highlight on the side slides to the page you open. The thumb of every switch, such as Search and Type, slides to your choice.
+- Buttons, tiles, keys and presets give a little under your finger and spring back.
+- A slider knob grows while you drag it.
+- Search: a removed recent search folds away. The preset row fades at its edge, so you can see it scrolls.
+- Now Playing: the cover has rounded corners. The song title lines up with the lines around it. Shuffle and repeat show "on" in the accent color, like the sound button.
+- Touch: the speed switch is as tall as the mouse buttons.
+- Capture: both columns fit on a phone. Pages that scroll fade at the bottom edge.
+- Connect: the USB cable row has a USB icon. Both cards are the same height.
+- Stats: the grid lines behind the charts are softer.
+- Search, Type: the navigation buttons no longer cover Send while the keyboard is open.
+
 ## 2.6.20
 
 - Touch: the Keyboard tab is now Functions. F1 to F12, Esc, Tab, Enter, Backspace, Delete, Home, End, Page up, Page down, the arrow keys, Ctrl, Alt, Shift and Win fit on one screen in a tidy grid. Scroll down for the shortcuts, such as Copy and Paste. The typing box is gone: type on the Search page, under Type.

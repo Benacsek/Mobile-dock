@@ -94,7 +94,10 @@ final class MediaPanel extends LinearLayout {
 
         title = centered(c, "Nothing playing", 24, Ui.TEXT);
         title.setTypeface(Ui.bold());
-        left.addView(title, Ui.fillWidth(c, 2));
+        // 2 dp above and below, none at the sides, so the title starts on the same edge as the lines around it.
+        LinearLayout.LayoutParams tlp = Ui.fillWidth(c, 0);
+        tlp.topMargin = tlp.bottomMargin = Ui.dp(c, 2);
+        left.addView(title, tlp);
         artist = centered(c, "Start music on the PC", 19, Ui.TEXT);
         left.addView(artist, Ui.fillWidth(c, 0));
         album = centered(c, "", 13, Ui.MUTED);
@@ -165,6 +168,8 @@ final class MediaPanel extends LinearLayout {
         art = new ImageView(c);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setBackground(Ui.rounded(c, Ui.SURFACE_HI, 14));
+        // The cover gets the same rounded corners as its gray placeholder, like every card in the app.
+        if (android.os.Build.VERSION.SDK_INT >= 21) art.setClipToOutline(true);
         LayoutParams alp = new LayoutParams(0, 0);
         alp.rightMargin = pad;
         addView(art, alp);
@@ -223,10 +228,9 @@ final class MediaPanel extends LinearLayout {
         return b;
     }
 
-    /** On, like Apple Music: the icon turns the accent color on a soft gray circle. No solid fill. */
+    /** On means the accent color, the same as the sound button next to it. No circle behind it. */
     private void mark(ImageView b, boolean on) {
         ((Icon) b.getDrawable()).setColor(on ? Ui.ACCENT : Ui.TEXT);
-        b.setBackground(Ui.pressable(getContext(), on ? Ui.SELECTED : 0x00000000, Ui.SELECTED, 20));
     }
 
     private static TextView centered(Context c, String s, float sp, int color) {

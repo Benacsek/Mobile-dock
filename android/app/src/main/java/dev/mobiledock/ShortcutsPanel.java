@@ -157,6 +157,7 @@ final class ShortcutsPanel extends LinearLayout {
             tile.setMaxLines(2);
             tile.setBackground(Ui.pressable(c, Ui.SURFACE, Ui.PRESSED, 16));
             tile.setClickable(true);
+            Kit.springy(tile);
             tile.setOnClickListener(new OnClickListener() {
                 @Override
                 public void onClick(View v) {

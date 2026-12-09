@@ -54,6 +54,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     private static final int PICK_PICTURE = 11, PICK_FILE = 12;
     private MediaPanel media;
     private final List<LinearLayout> tabs = new ArrayList<LinearLayout>();
+    private Kit.GlideColumn sideColumn;
     private final List<View> panels = new ArrayList<View>();
     private boolean recording;
     private PhoneUpdater updater;
@@ -88,6 +89,12 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                 boolean up = height - seen.bottom > height / 4;  // the keyboard covers at least a quarter
                 if (keyboardUp && !up) immersive();
                 keyboardUp = up;
+                // While the keyboard is open, the navigation buttons sit at the side over the page and would cover
+                // Send. Move the page clear of them, and back to the edges once they hide again.
+                int width = decor.getRootView().getWidth();
+                int left = up ? Math.max(0, seen.left) : 0;
+                int right = up ? Math.max(0, width - seen.right) : 0;
+                if (root.getPaddingLeft() != left || root.getPaddingRight() != right) root.setPadding(left, 0, right, 0);
             }
         });
         if (Build.VERSION.SDK_INT >= 33) {
@@ -554,9 +561,10 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         page.addView(gap, new LinearLayout.LayoutParams(pad, 1));
 
         other = Ui.column(this);
-        other.setBackground(Ui.rounded(this, Ui.SURFACE, 18));
         other.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        // The card is the full height, like the one on the left, so the two cards line up top and bottom.
         ScrollView rightScroll = new ScrollView(this);
+        rightScroll.setBackground(Ui.rounded(this, Ui.SURFACE, 18));
         rightScroll.addView(other);
         page.addView(rightScroll, Ui.weight(2f));
         connectRight = rightScroll;
@@ -585,7 +593,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             String last = store.lastHost().equals("127.0.0.1") ? "" : store.lastHost();
             other.addView(otherRow(Icon.Kind.GLOBE, 0xFF0088FF, "Enter address", last, OTHER_ADDRESS));
             other.addView(Ui.hairline(this, 54));
-            other.addView(otherRow(Icon.Kind.SEND, 0xFF8E8E93, "USB cable", "", OTHER_USB));
+            other.addView(otherRow(Icon.Kind.USB, 0xFF8E8E93, "USB cable", "", OTHER_USB));
             other.addView(Ui.hairline(this, 54));
             other.addView(otherRow(Icon.Kind.POWER, 0xFF34C759, "Start with the PC",
                     WatchService.enabled(this) ? "On" : "Off", OTHER_START));
@@ -1214,7 +1222,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
      * Rows are 48 dp, or less on a short screen so all 7 always fit.
      */
     private LinearLayout buildSidebar() {
-        LinearLayout side = Ui.column(this);
+        Kit.GlideColumn side = new Kit.GlideColumn(this);
+        sideColumn = side;
         side.setBackground(Kit.glass(this, 26));
         int in = Kit.glassInset(this);
         side.setPadding(in + Ui.dp(this, 8), in + Ui.dp(this, 6), in + Ui.dp(this, 8), in + Ui.dp(this, 8));
@@ -1300,7 +1309,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
      * not connected. The PC name moves to the top of Settings. Long press an icon to see its name.
      */
     private LinearLayout buildRail() {
-        LinearLayout side = Ui.column(this);
+        Kit.GlideColumn side = new Kit.GlideColumn(this);
+        sideColumn = side;
         side.setBackground(Kit.glass(this, 24));
         int in = Kit.glassInset(this);
         side.setPadding(in + Ui.dp(this, 6), in + Ui.dp(this, 6), in + Ui.dp(this, 6), in + Ui.dp(this, 6));
@@ -1398,14 +1408,18 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     }
 
     private void select(int index) {
+        int was = current;
         current = index;
         for (int i = 0; i < panels.size(); i++) panels.get(i).setVisibility(i == index ? View.VISIBLE : View.GONE);
+        // The new page fades in and rises a little into place, instead of a hard cut.
+        if (was != index && index < panels.size()) Kit.enter(panels.get(index));
         int lit = index == CAPTURE ? CONTROLS : index;  // Capture opens from Controls
         // Now Playing paints the whole screen in the cover's colors, under the sidebar too.
         root.setBackground(index == PLAYING && media.backdrop() != null ? media.backdrop() : Ui.background(this));
+        View litRow = null;
         for (LinearLayout row : tabs) {
             boolean on = ((Integer) row.getTag()) == lit;
-            row.setBackground(on ? Ui.rounded(this, Ui.SELECTED, 12) : null);
+            if (on) litRow = row;
             // Only the open page's icon is in the accent color. The others are gray.
             View icon = row.getChildAt(0);
             if (icon instanceof FrameLayout) icon = ((FrameLayout) icon).getChildAt(0);
@@ -1416,6 +1430,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                 ((TextView) row.getChildAt(1)).setTypeface(on ? Ui.semibold() : Ui.regular());
             }
         }
+        // The highlight slides from the old page's item to the new one.
+        if (sideColumn != null) sideColumn.select(litRow, was != index);
         if (gear != null) {
             gear.setBackground(index == SETTINGS ? Ui.rounded(this, Ui.SELECTED, 18) : null);
             ((Icon) ((ImageView) gear).getDrawable()).setColor(index == SETTINGS ? Ui.ACCENT : Ui.MUTED);
