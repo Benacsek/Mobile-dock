@@ -4,6 +4,10 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.20
+
+- Touch: the Keyboard tab is now Functions. F1 to F12, Esc, Tab, Enter, Backspace, Delete, Home, End, Page up, Page down, the arrow keys, Ctrl, Alt, Shift, Win and the shortcuts all fit on one screen in a tidy grid. The typing box is gone: type on the Search page, under Type.
+
 ## 2.6.19
 
 - The phone's navigation buttons hide again after you close the keyboard. Before, they stayed on screen until you left the app.

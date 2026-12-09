@@ -1,138 +1,93 @@
 package dev.mobiledock;
 
 import android.content.Context;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
-import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.widget.ScrollView;
 
 import org.json.JSONArray;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Keyboard. What you type in the box goes straight to the PC. Modifier keys stick for one key press. */
+/**
+ * Functions: the keys a phone keyboard lacks. Keys and arrows on the left, F1 to F12 and the modifiers on the right,
+ * shortcuts below. Ctrl, Alt, Shift and Win stick for the next key you tap. Typing is on the Search page, under Type.
+ */
 final class KeysPanel extends LinearLayout {
     private final DockClient client;
-    private final EditText input;
     private final List<Button> modButtons = new ArrayList<Button>();
     private final List<String> mods = new ArrayList<String>();
-    private boolean ignore;
 
     KeysPanel(Context c, DockClient client) {
         super(c);
         this.client = client;
         setOrientation(VERTICAL);
+        ScrollView scroll = new ScrollView(c);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout page = Ui.column(c);
+        page.setPadding(0, 0, 0, Ui.dp(c, 12));
+        scroll.addView(page);
+        addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        LinearLayout top = Ui.row(c);
-        input = new EditText(c);
-        input.setHint("Type here. Text is sent as you type.");
-        input.setTextColor(Ui.TEXT);
-        input.setHintTextColor(Ui.MUTED);
-        input.setSingleLine(true);
-        // Visible password type turns off autocorrect, so each key press maps to one PC key.
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN
-                | EditorInfo.IME_ACTION_SEND);
-        input.setBackground(Ui.rounded(c, Ui.SURFACE, 10));
-        input.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
-        input.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+        // Two columns of about the same height, so both fit a landscape phone without scrolling.
+        LinearLayout columns = Ui.row(c);
+        columns.setGravity(Gravity.TOP);
+        LinearLayout left = Ui.column(c), right = Ui.column(c);
+        columns.addView(left, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1.4f));
+        LayoutParams rlp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        rlp.leftMargin = Ui.dp(c, 16);
+        columns.addView(right, rlp);
+        page.addView(columns);
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (ignore) return;
-                for (int i = 0; i < before; i++) key("backspace");
-                if (count > 0) typed(s.subSequence(start, start + count).toString());
-            }
+        // The arrows sit in an upside-down T under the other keys, like on a real keyboard.
+        left.addView(Ui.header(c, "Keys"));
+        grid(c, left, 3, new View[] {
+            key(c, "Esc", "esc"), key(c, "Tab", "tab"), key(c, "Enter", "enter"),
+            key(c, "Backspace", "backspace"), key(c, "Delete", "delete"), key(c, "Home", "home"),
+            key(c, "End", "end"), key(c, "Page up", "pgup"), key(c, "Page down", "pgdn"),
+            null, arrow(c, "↑", "up", "Up"), null,
+            arrow(c, "←", "left", "Left"), arrow(c, "↓", "down", "Down"), arrow(c, "→", "right", "Right"),
+        });
 
-            @Override
-            public void afterTextChanged(Editable s) {
-                if (!ignore && s.length() > 200) clearBox();
-            }
-        });
-        input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-            @Override
-            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-                key("enter");
-                clearBox();
-                return true;
-            }
-        });
-        input.setOnKeyListener(new OnKeyListener() {
-            @Override
-            public boolean onKey(View v, int keyCode, KeyEvent event) {
-                // Backspace on an empty box still deletes on the PC.
-                if (keyCode == KeyEvent.KEYCODE_DEL && event.getAction() == KeyEvent.ACTION_DOWN
-                        && input.getText().length() == 0) {
-                    key("backspace");
-                    return true;
-                }
-                return false;
-            }
-        });
-        top.addView(input, new LayoutParams(0, Ui.dp(c, 52), 1f));
-        Button show = Ui.accentButton(c, "Keyboard");
-        show.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                input.requestFocus();
-                InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
-            }
-        });
-        top.addView(show, Ui.wrap(c, 4));
-        addView(top, Ui.fillWidth(c, 4));
+        right.addView(Ui.header(c, "Function keys"));
+        View[] fkeys = new View[12];
+        for (int i = 0; i < 12; i++) fkeys[i] = key(c, "F" + (i + 1), "f" + (i + 1));
+        grid(c, right, 4, fkeys);
+        right.addView(Ui.header(c, "Hold for the next key"));
+        Button win = modButton(c, "Win", "meta");
+        win.setContentDescription("Windows or Super key");
+        grid(c, right, 4, new View[] {modButton(c, "Ctrl", "ctrl"), modButton(c, "Alt", "alt"),
+            modButton(c, "Shift", "shift"), win});
 
-        addView(keyRow(c, new String[][] {
-            {"Esc", "esc"}, {"Tab", "tab"}, {"Enter", "enter"}, {"Backspace", "backspace"}, {"Delete", "delete"},
-            {"Home", "home"}, {"End", "end"}, {"Page up", "pgup"}, {"Page down", "pgdn"},
-        }));
-        LinearLayout modsRow = Ui.row(c);
-        for (String[] m : new String[][] {{"Ctrl", "ctrl"}, {"Alt", "alt"}, {"Shift", "shift"}, {"Win / Super", "meta"}}) {
-            modsRow.addView(modButton(c, m[0], m[1]), Ui.wrap(c, 3));
-        }
-        modsRow.addView(Ui.spacer(c));
-        for (String[] a : new String[][] {{"Left", "left"}, {"Up", "up"}, {"Down", "down"}, {"Right", "right"}}) {
-            modsRow.addView(plainKey(c, a[0], a[1]), Ui.wrap(c, 3));
-        }
-        addView(modsRow, Ui.fillWidth(c, 2));
-        addView(shortcutRow(c));
-        String[][] fkeys = new String[12][];
-        for (int i = 0; i < 12; i++) fkeys[i] = new String[] {"F" + (i + 1), "f" + (i + 1)};
-        addView(keyRow(c, fkeys));
+        page.addView(Ui.header(c, "Shortcuts"));
+        String[][] shortcuts = {
+            {"Copy", "ctrl", "c"}, {"Paste", "ctrl", "v"}, {"Cut", "ctrl", "x"}, {"Undo", "ctrl", "z"},
+            {"Select all", "ctrl", "a"}, {"Save", "ctrl", "s"}, {"Close tab", "ctrl", "w"},
+            {"Switch app", "alt", "tab"}, {"Close app", "alt", "f4"},
+        };
+        View[] cuts = new View[shortcuts.length];
+        for (int i = 0; i < shortcuts.length; i++) cuts[i] = shortcut(c, shortcuts[i]);
+        grid(c, page, 5, cuts);
     }
 
-    private void clearBox() {
-        ignore = true;
-        input.setText("");
-        ignore = false;
-    }
-
-    private void typed(String text) {
-        if (mods.isEmpty()) {
-            client.fire("input.text", DockClient.args("text", text));
-            return;
-        }
-        // With a modifier held, letters and digits become shortcuts such as Ctrl+C.
-        for (int i = 0; i < text.length(); i++) {
-            char ch = Character.toLowerCase(text.charAt(i));
-            if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) key(String.valueOf(ch));
-            else if (ch == ' ') key("space");
+    /** Rows of equal cells with 8 dp gaps. A null leaves its cell empty. The last row is filled with empty cells. */
+    private static void grid(Context c, LinearLayout parent, int cols, View[] cells) {
+        LinearLayout row = null;
+        int count = (cells.length + cols - 1) / cols * cols;
+        for (int i = 0; i < count; i++) {
+            if (i % cols == 0) {
+                row = Ui.row(c);
+                parent.addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            }
+            View v = i < cells.length && cells[i] != null ? cells[i] : new View(c);
+            row.addView(v, Ui.cell(c, i % cols, cols, Ui.dp(c, 44)));
         }
     }
 
-    private void key(String name) {
+    private void press(String name) {
         JSONArray m = new JSONArray();
         for (String s : mods) m.put(s);
         client.fire("input.key", DockClient.args("key", name, "mods", m));
@@ -142,17 +97,26 @@ final class KeysPanel extends LinearLayout {
         }
     }
 
-    private Button plainKey(Context c, String label, final String name) {
+    private Button key(Context c, String label, final String name) {
         Button b = Ui.keyButton(c, label);
         b.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                key(name);
+                press(name);
             }
         });
         return b;
     }
 
+    /** An arrow key: the arrow drawn larger, its name for screen readers. */
+    private Button arrow(Context c, String glyph, String name, String spoken) {
+        Button b = key(c, glyph, name);
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20);
+        b.setContentDescription(spoken);
+        return b;
+    }
+
+    /** Ctrl, Alt, Shift or Win: tap it, then a key. It lights up in the accent color until then. */
     private Button modButton(Context c, String label, final String name) {
         final Button b = Ui.keyButton(c, label);
         b.setOnClickListener(new OnClickListener() {
@@ -167,35 +131,14 @@ final class KeysPanel extends LinearLayout {
         return b;
     }
 
-    private View keyRow(Context c, String[][] keys) {
-        HorizontalScrollView scroll = new HorizontalScrollView(c);
-        LinearLayout row = Ui.row(c);
-        for (String[] k : keys) row.addView(plainKey(c, k[0], k[1]), Ui.wrap(c, 3));
-        scroll.addView(row);
-        scroll.setLayoutParams(Ui.fillWidth(c, 2));
-        return scroll;
-    }
-
-    private View shortcutRow(Context c) {
-        HorizontalScrollView scroll = new HorizontalScrollView(c);
-        LinearLayout row = Ui.row(c);
-        String[][] shortcuts = {
-            {"Copy", "ctrl", "c"}, {"Paste", "ctrl", "v"}, {"Cut", "ctrl", "x"}, {"Undo", "ctrl", "z"},
-            {"Select all", "ctrl", "a"}, {"Save", "ctrl", "s"}, {"Close tab", "ctrl", "w"},
-            {"Switch app", "alt", "tab"}, {"Close app", "alt", "f4"},
-        };
-        for (final String[] s : shortcuts) {
-            Button b = Ui.keyButton(c, s[0]);
-            b.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    client.fire("input.key", DockClient.args("key", s[2], "mods", new JSONArray().put(s[1])));
-                }
-            });
-            row.addView(b, Ui.wrap(c, 3));
-        }
-        scroll.addView(row);
-        scroll.setLayoutParams(Ui.fillWidth(c, 2));
-        return scroll;
+    private Button shortcut(Context c, final String[] s) {
+        Button b = Ui.keyButton(c, s[0]);
+        b.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                client.fire("input.key", DockClient.args("key", s[2], "mods", new JSONArray().put(s[1])));
+            }
+        });
+        return b;
     }
 }

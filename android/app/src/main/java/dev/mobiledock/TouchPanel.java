@@ -8,9 +8,10 @@ import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Touch & sign: touchpad, keyboard and signature pad behind one segmented switch. */
+/** Touch & sign: touchpad, function keys and signature pad behind one segmented switch. */
 final class TouchPanel extends LinearLayout {
     private final List<View> pages = new ArrayList<View>();
+    private final LinearLayout seg;
 
     TouchPanel(Context c, DockClient client, SignPanel.Sender sender) {
         super(c);
@@ -21,7 +22,7 @@ final class TouchPanel extends LinearLayout {
             pages.add(v);
             body.addView(v);
         }
-        LinearLayout seg = Kit.segmented(c, new String[] {"Touchpad", "Keyboard", "Sign"}, 0, new Kit.OnPick() {
+        seg = Kit.segmented(c, new String[] {"Touchpad", "Functions", "Sign"}, 0, new Kit.OnPick() {
             @Override
             public void picked(int index) {
                 show(index);
@@ -39,7 +40,9 @@ final class TouchPanel extends LinearLayout {
         show(0);
     }
 
+    /** Opens a tab: 0 Touchpad, 1 Functions, 2 Sign. */
     void show(int index) {
+        Kit.choose(seg, index);
         for (int i = 0; i < pages.size(); i++) pages.get(i).setVisibility(i == index ? VISIBLE : GONE);
     }
 }

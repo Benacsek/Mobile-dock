@@ -170,6 +170,14 @@ jobs:
             --ei page 1 --ez search_live true > /dev/null
           sleep 5
           "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-light-search-live.png"
+          # The Functions tab of Touch, in both looks.
+          for theme in 2:dark 1:light; do
+            t="${theme%%:*}"; look="${theme#*:}"; n=$((n + 1))
+            "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme "$t" \
+              --ei page 6 --ei touch_tab 1 > /dev/null
+            sleep 3
+            "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-$look-functions.png"
+          done
           # The idle screen with other tiles and colors. Fields: big tile, side tiles as bits, color, order.
           # Bits: 1 Date, 2 Calendar, 4 Playing, 8 Battery, 32 Clock. Order lists tile numbers, Playing is 2.
           idles="0:15:0:5,0,1,2,3:idle-clock-four-blue 1:44:2:2,5,3:idle-calendar-three-playing-wide-red"
@@ -251,6 +259,11 @@ jobs:
             --ei idle_main 0 --ei idle_tiles 15 --ei idle_color 0 > /dev/null
           sleep 5
           "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-small-idle.png"
+          n=$((n + 1))
+          "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 2 --ei page 6 \
+            --ei touch_tab 1 > /dev/null
+          sleep 3
+          "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-small-functions.png"
           "$adb" shell wm size reset
           "$adb" shell wm density reset
           "$adb" shell am force-stop dev.mobiledock
@@ -264,6 +277,11 @@ jobs:
             sleep 5
             "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-large-$name.png"
           done
+          n=$((n + 1))
+          "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 1 --ei page 6 \
+            --ei touch_tab 1 > /dev/null
+          sleep 3
+          "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-large-functions.png"
           "$adb" shell settings put system font_scale 1.0
           ls -l shots
           # Copies in the log as base64, for tools that can read logs but not artifact downloads.

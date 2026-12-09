@@ -178,6 +178,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             return true;
         }
         if (page == SETTINGS) settings.show(intent.getIntExtra("settings_page", SettingsPanel.LIST));
+        touch.show(intent.getIntExtra("touch_tab", 0));  // CI pictures the Functions tab too
         search.setLive(intent.getBooleanExtra("search_live", false));  // CI pictures Search with Live on too
         if (intent.getBooleanExtra("search_live", false)) search.demoText("Szia!\nHogy vagy?");
         select(page);
@@ -1017,6 +1018,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     private long tapAt;
     private ControlsPanel controls;
     private SearchPanel search;
+    private TouchPanel touch;
     private UpdatesPanel updates;
     private SettingsPanel settings;
     private int settingsPage;  // kept here, so a change that rebuilds the dock leaves its page open
@@ -1130,7 +1132,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         });
         panels.add(controls);
         panels.add(capture);
-        panels.add(new TouchPanel(this, client, new SignPanel.Sender() {
+        panels.add(touch = new TouchPanel(this, client, new SignPanel.Sender() {
             @Override
             public void sendPng(byte[] png) {
                 sender.sendBytes("signature.png", png, "clipboard");
