@@ -1364,7 +1364,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                 ViewGroup g = (ViewGroup) v;
                 int items = SIDEBAR_PAGES.length + 2;  // Fullscreen and Settings too
-                final boolean room = (b - t - g.getPaddingTop() - g.getPaddingBottom()) / items >= Ui.dp(v.getContext(), 48);
+                final boolean room = (b - t - g.getPaddingTop() - g.getPaddingBottom()) / items >= Ui.dp(v.getContext(), 44);
                 for (int i = 0; i < g.getChildCount(); i++) {
                     if (!(g.getChildAt(i) instanceof ViewGroup)) continue;
                     ViewGroup item = (ViewGroup) g.getChildAt(i);
