@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -1235,13 +1236,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     }
 
     private int sidebarWidth() {
-        return Ui.dp(this, rail ? (railNames() ? 82 : 70) : 206);
-    }
-
-    /** Names under the rail icons need a phone at least 330 dp tall in landscape. */
-    private boolean railNames() {
-        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        return Math.min(dm.widthPixels, dm.heightPixels) / dm.density >= 330;
+        return Ui.dp(this, rail ? 82 : 206);
     }
 
     /**
@@ -1341,7 +1336,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         side.setBackground(Kit.glass(this, 24));
         int in = Kit.glassInset(this);
         side.setPadding(in + Ui.dp(this, 6), in + Ui.dp(this, 6), in + Ui.dp(this, 6), in + Ui.dp(this, 6));
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(Ui.dp(this, railNames() ? 76 : 64),
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(Ui.dp(this, 76),
                 FrameLayout.LayoutParams.MATCH_PARENT);
         int m = Ui.dp(this, 2);
         slp.setMargins(m, m, 0, m);
@@ -1362,6 +1357,30 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         glp.setMargins(Ui.dp(this, 10), Ui.dp(this, 2), Ui.dp(this, 10), Ui.dp(this, 2));
         side.addView(gap, glp);
         side.addView(railItem(Icon.Kind.GEAR, "Settings", SETTINGS), railWeight());
+        // Names show under the icons when each item has room for an icon and a line of text.
+        // On a short phone they hide, and a long press still shows the name.
+        side.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                ViewGroup g = (ViewGroup) v;
+                int items = SIDEBAR_PAGES.length + 2;  // Fullscreen and Settings too
+                final boolean room = (b - t - g.getPaddingTop() - g.getPaddingBottom()) / items >= Ui.dp(v.getContext(), 48);
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    if (!(g.getChildAt(i) instanceof ViewGroup)) continue;
+                    ViewGroup item = (ViewGroup) g.getChildAt(i);
+                    if (item.getChildCount() < 2) continue;
+                    final View caption = item.getChildAt(1);
+                    if ((caption.getVisibility() == View.VISIBLE) != room) {
+                        caption.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                caption.setVisibility(room ? View.VISIBLE : View.GONE);
+                            }
+                        });
+                    }
+                }
+            }
+        });
         return side;
     }
 
@@ -1387,11 +1406,10 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             holder.addView(sideDot, new FrameLayout.LayoutParams(Ui.dp(this, 10), Ui.dp(this, 10), Gravity.TOP | Gravity.RIGHT));
         }
         item.addView(holder, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
-        // Each section's name under its icon, when the rail is tall enough for 7 items with names.
-        // Fullscreen is a tool and has none. Large system text does not grow them: the rail is narrow,
-        // and a long press still shows the name.
+        // Each section's name under its icon. Fullscreen is a tool and has none. Large system text
+        // does not grow them: the rail is narrow, and a long press still shows the name.
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        if (page >= 0 && railNames()) {
+        if (page >= 0) {
             TextView caption = Ui.text(this, name, Ui.TYPE_CAPTION, Ui.MUTED);
             caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.TYPE_CAPTION * dm.density);
             caption.setSingleLine(true);
