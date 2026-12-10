@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import secrets
@@ -34,6 +35,7 @@ class Config:
             "discovery": True,
             "devices": {},
             "pinned": [],
+            "deck": None,
             "screenshots_dir": "",
             "recordings_dir": "",
             "auto_update": True,
@@ -133,4 +135,20 @@ class Config:
     def set_pinned(self, items: list[dict]) -> None:
         with self._lock:
             self.data["pinned"] = items
+            self.save()
+
+    # Home deck ------------------------------------------------------------
+
+    def deck(self) -> dict | None:
+        """The Home deck, or None before the first phone asks for it."""
+        with self._lock:
+            d = self.data.get("deck")
+            return copy.deepcopy(d) if isinstance(d, dict) else None
+
+    def set_deck(self, deck: dict, pinned: list[dict] | None = None) -> None:
+        """Saves the deck, and the pinned apps with it when they change too, in one write."""
+        with self._lock:
+            self.data["deck"] = deck
+            if pinned is not None:
+                self.data["pinned"] = pinned
             self.save()

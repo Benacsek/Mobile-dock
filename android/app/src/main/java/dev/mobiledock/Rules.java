@@ -192,6 +192,50 @@ final class Rules {
         return sb.toString();
     }
 
+    /**
+     * Packs Home tiles into a grid of the given columns, in order. Each tile takes the first free place
+     * from the top left where it fits, so a small tile after a big one fills the gap beside it.
+     * widths and heights are in cells (1 or 2). A tile wider than the grid is made as wide as the grid.
+     * Returns {column, row} for each tile.
+     */
+    static int[][] packDeck(int[] widths, int[] heights, int columns) {
+        int cols = Math.max(1, columns);
+        int[][] at = new int[widths.length][];
+        java.util.List<boolean[]> used = new java.util.ArrayList<boolean[]>();
+        for (int i = 0; i < widths.length; i++) {
+            int w = Math.max(1, Math.min(widths[i], cols)), h = Math.max(1, heights[i]);
+            for (int cell = 0; at[i] == null; cell++) {
+                int r = cell / cols, c = cell % cols;
+                if (c + w > cols || !free(used, r, c, w, h)) continue;
+                for (int y = r; y < r + h; y++) {
+                    while (used.size() <= y) used.add(new boolean[cols]);
+                    for (int x = c; x < c + w; x++) used.get(y)[x] = true;
+                }
+                at[i] = new int[] {c, r};
+            }
+        }
+        return at;
+    }
+
+    private static boolean free(java.util.List<boolean[]> used, int r, int c, int w, int h) {
+        for (int y = r; y < r + h && y < used.size(); y++) {
+            for (int x = c; x < c + w; x++) if (used.get(y)[x]) return false;
+        }
+        return true;
+    }
+
+    /** Rows a packed deck takes: the lowest bottom edge of its tiles. */
+    static int deckRows(int[][] at, int[] heights) {
+        int rows = 0;
+        for (int i = 0; i < at.length; i++) rows = Math.max(rows, at[i][1] + Math.max(1, heights[i]));
+        return rows;
+    }
+
+    /** Home columns: as many cells of at least minCell as fit, and never fewer than 3. */
+    static int deckColumns(int width, int minCell) {
+        return Math.max(3, width / Math.max(1, minCell));
+    }
+
     private static int indexOf(int[] a, int v) {
         for (int i = 0; i < a.length; i++) if (a[i] == v) return i;
         return -1;

@@ -173,4 +173,33 @@ public class RulesTest {
         assertFalse(Rules.useRail(600));
         assertFalse(Rules.useRail(800));  // a 10 inch tablet
     }
+
+    @Test
+    public void homeTilesPackFromTheTopLeft() {
+        // Now Playing 2x2, then six small tiles and a 2x1 volume, on 5 columns.
+        int[] w = {2, 1, 1, 1, 1, 1, 1, 2, 1};
+        int[] h = {2, 1, 1, 1, 1, 1, 1, 1, 1};
+        int[][] at = Rules.packDeck(w, h, 5);
+        assertArrayEquals(new int[] {0, 0}, at[0]);
+        assertArrayEquals(new int[] {2, 0}, at[1]);
+        assertArrayEquals(new int[] {4, 0}, at[3]);
+        assertArrayEquals(new int[] {2, 1}, at[4]);  // beside the big tile, not under it
+        assertArrayEquals(new int[] {0, 2}, at[7]);  // the 2x1 starts the third row
+        assertArrayEquals(new int[] {2, 2}, at[8]);
+        assertEquals(3, Rules.deckRows(at, h));
+    }
+
+    @Test
+    public void homeTilesFillGapsAndClampToNarrowGrids() {
+        // A wide tile that does not fit at the end of a row moves down. The next small tile fills the gap.
+        int[][] at = Rules.packDeck(new int[] {1, 1, 2, 1}, new int[] {1, 1, 1, 1}, 3);
+        assertArrayEquals(new int[] {0, 1}, at[2]);
+        assertArrayEquals(new int[] {2, 0}, at[3]);
+        // On one column a 2x2 tile is one column wide.
+        int[][] one = Rules.packDeck(new int[] {2, 1}, new int[] {2, 1}, 1);
+        assertArrayEquals(new int[] {0, 2}, one[1]);
+        assertEquals(0, Rules.deckRows(new int[0][], new int[0]));
+        assertEquals(5, Rules.deckColumns(560, 104));
+        assertEquals(3, Rules.deckColumns(200, 104));
+    }
 }

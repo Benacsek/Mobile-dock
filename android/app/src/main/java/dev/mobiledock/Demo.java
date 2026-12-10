@@ -44,6 +44,24 @@ final class Demo {
             JSONArray apps = new JSONArray();
             for (int i = 0; i < names.length; i++) apps.put(new JSONObject().put("id", "demo" + i).put("name", names[i]));
             r.put("apps", apps);
+        } else if ("deck.get".equals(cmd)) {
+            JSONArray tiles = new JSONArray()
+                    .put(t("media", "media", "now", "2x2"))
+                    .put(t("app", "app", "demo0", "1x1").put("name", "Spotify"))
+                    .put(t("app", "app", "demo5", "1x1").put("name", "Discord"))
+                    .put(t("app", "app", "demo6", "1x1").put("name", "Figma"))
+                    .put(t("media", "media", "play_pause", "1x1"))
+                    .put(t("media", "media", "next", "1x1"))
+                    .put(t("keys", "label", "Undo", "1x1").put("keys", "Ctrl+Z"))
+                    .put(t("volume", "target", "pc", "2x1"))
+                    .put(t("stat", "stat", "cpu", "1x1"))
+                    .put(t("action", "action", "lock", "1x1"))
+                    .put(t("link", "page", "touchpad", "1x1"));
+            JSONArray second = new JSONArray();
+            for (int i = 1; i < 5; i++) second.put(t("app", "app", "demo" + i, "1x1").put("name", new String[] {"",
+                "Minecraft Launcher", "CurseForge", "Teamfight Tactics", "Prime Video"}[i]));
+            r.put("deck", new JSONObject().put("pages", new JSONArray().put(new JSONObject().put("tiles", tiles))
+                    .put(new JSONObject().put("tiles", second))));
         } else if ("apps.icon".equals(cmd)) {
             r.put("png", icon(args.optString("app")));
         } else if ("media.status".equals(cmd)) {
@@ -116,6 +134,10 @@ final class Demo {
             r.put("recording", false);
         }
         return r;
+    }
+
+    private static JSONObject t(String type, String field, String value, String size) throws JSONException {
+        return new JSONObject().put("type", type).put(field, value).put("size", size);
     }
 
     private static JSONObject mixer(String id, String name, int volume, boolean muted) throws JSONException {

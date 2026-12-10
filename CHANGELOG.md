@@ -4,6 +4,14 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.7.0
+
+- Home replaces Apps: your own deck of tiles, on up to 5 pages. Swipe sideways to change page.
+- A tile can open an app, press a shortcut such as Ctrl+Z, lock or sleep the PC, play or skip music, show what is playing with its cover, set the PC or an app's volume, show live CPU, GPU or memory, or open another page of the dock.
+- Tap Edit on Home to add, resize, move and remove tiles. Home is saved on the PC, so all your phones show the same one.
+- Apps you pinned before are already on Home.
+- Needs the new PC app and the new phone app. Both update together.
+
 ## 2.6.24
 
 - One look for everything you press: apps, shortcuts, controls and keys now sit on the same rounded tiles and react the same way.

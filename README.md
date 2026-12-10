@@ -13,9 +13,9 @@ It works on your local network or over USB. There is no account, no cloud servic
 
 The phone dock, 720p landscape. These come from the emulator in CI with sample data.
 
-| Apps | Now playing |
+| Home | Now playing |
 | --- | --- |
-| ![Pinned apps with real icons](docs/screenshots/phone-apps.png) | ![Now playing with album art](docs/screenshots/phone-playing.png) |
+| ![Home with apps, music, volume and a stat](docs/screenshots/phone-apps.png) | ![Now playing with album art](docs/screenshots/phone-playing.png) |
 | Controls and volume mixer | Stats |
 | ![PC controls and a slider per app](docs/screenshots/phone-controls.png) | ![CPU, GPU, memory, network and disk](docs/screenshots/phone-stats.png) |
 
@@ -37,9 +37,8 @@ The PC window while pairing, and its Settings in light mode:
 
 ## What you can do from the phone
 
-- Browse your pinned apps in a grid with their real icons. Tap one to open it on the PC.
-- Long press a tile and drag it to a new spot. Drop it on the red bar to unpin it.
-- Add apps from a searchable list of everything installed on the PC. Pin them from the phone or from the PC window.
+- Home: your own deck of tiles, up to 5 pages. Swipe sideways or tap the dots to change page. A tile can open an app with its real icon, press a shortcut such as Ctrl+Z, run a PC action such as Lock, control music, show what is playing with its cover, set the PC or an app's volume, show live CPU, GPU or memory, or jump to another page of the dock. Some tiles come in a wide or big size.
+- Edit (top right of Home): tiles wobble. Tap + to add a tile, tap a tile to change its size, move it to another page or remove it, and drag a tile to move it. Done saves Home on the PC, so every paired phone shows the same Home. Apps you add to Home are pinned on the PC too, and apps you pin on the PC show up on Home.
 - Open Spotify or another music app and the phone switches to Now playing. You see the album art, title, artist and album, a progress bar you can drag, and buttons for play, skip, shuffle and repeat, and a slider and mute button for the PC volume. It reads Windows media controls or MPRIS on Linux, so it needs no Spotify account. When something new starts playing, such as a YouTube video, the phone follows it. When you pause it, it stays, so Play resumes the video and not your music. Tap the app name at the top, next to its arrow, to pick which player to control.
 - Search: type once on the phone. "weather tomorrow" searches Google, "yt how to cook rice" searches YouTube, "w Eiffel Tower" opens Wikipedia, "youtube" opens the site, and with Chrome or VS Code in front it searches there. Presets with their own icons decide where text goes, and you edit them on the PC.
 - Type on PC: switch the Search page from Search to Type at the top, click into a chat or document on the PC, and write on the phone with your keyboard and autocorrect. Every word appears on the PC at once and is not sent. On Windows it works both ways: text already in the PC box shows on the phone, and what you type or delete on the PC shows on the phone too. A line above the box names the PC box and says whether it syncs both ways. Games, password boxes and Linux stay one way. The box fills the page and keeps every line until you send. The return key on the phone keyboard starts a new line, even in chats where Enter would send. Tap Send, next to the box, to press Enter on the PC. Typed text stays out of Recent searches.
@@ -56,7 +55,6 @@ The PC window while pairing, and its Settings in light mode:
 - Touch & sign: the touchpad, function keys (F1 to F12, Esc, arrows, Ctrl and Alt shortcuts), and a signature pad. Sign with your finger, tap Send, and paste the signature into a PDF or document with Ctrl+V.
 - The look follows Apple's design guidelines: a floating icon column on phones and a sidebar with names on tablets, grouped lists, switches, one tile style for apps, shortcuts, controls and keys, gray icon squares with color only where it means something (red for Shut down and while recording), and the Inter typeface in four sizes. Light, dark, or automatic with the phone's setting. The PC window matches it.
 - Settings (the gear at the bottom of the icons, or at the top of the tablet sidebar): your PC and its connection, then four groups, each on its own page. Display has light or dark, the accent color, the app icon size and app labels. Idle screen, Buttons and feedback, and Updates hold the rest. When the PC is not connected, the gear shows an orange dot, and Settings says why and what to check.
-- Arrange (the dots icon on Apps): tap a tile to pick it up and drop it in its new place, or on the red bar to unpin it.
 - Fullscreen (the two arrows icon at the top of the icons or the sidebar): hide them so the open page gets the whole screen. Back brings it back.
 - The PC app runs in the background: close its window and the phone stays connected. On Windows, open it again from the tray icon. On Linux, start it again.
 - Optional: turn on "Start with the PC". When your PC starts, or when you close and reopen the PC app, the phone turns its screen on, opens the dock and connects. It works best while the phone charges.
@@ -109,6 +107,7 @@ You can also build everything yourself. Each README explains how.
 - After pairing, each phone has its own 256-bit key. Both sides prove they hold it on every connection.
 - Every message is encrypted with AES-256 and signed with HMAC-SHA256. Replayed or changed messages close the connection.
 - The phone can only open apps the PC found on its own. It never sends a command line.
+- Home tiles made on the phone can only press keys or run fixed actions. Tiles that start programs, open web pages or type text are made on the PC, and the PC refuses them from a phone.
 - You can remove a phone at any time in the host window. Its key stops working at once.
 - Updates come only from this repository's GitHub releases over HTTPS. Each file must match the SHA-256 in the release. Android also checks that the APK carries the same signature as the app you have.
 

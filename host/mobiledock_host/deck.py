@@ -1,0 +1,152 @@
+"""The Home deck: the phone's first page, a grid of tiles the owner arranges.
+
+The deck lives on the PC, next to the pinned apps and the shortcut pads, so it survives a new phone.
+The phone can change it, so every tile is checked here first. A tile from the phone can only press
+keys or do one of the fixed actions below. Programs, web pages and typed text stay in the shortcut
+pads, which only the PC owner can write.
+
+A deck is {"pages": [{"tiles": [tile, ...]}, ...]}. Every tile has a type and a size: "1x1", "2x1"
+(two columns wide) or "2x2". The phone packs the tiles of a page in order, left to right.
+"""
+
+from __future__ import annotations
+
+from . import pads
+
+MAX_PAGES = 5
+MAX_TILES = 40  # per page
+
+ACTIONS = ("lock", "sleep", "display_off", "desktop", "task_manager", "screenshot", "snip")
+MEDIA = ("play_pause", "next", "prev", "mute", "now")
+STATS = ("cpu", "gpu", "ram")
+LINKS = ("touchpad", "functions", "sign", "type", "search", "playing", "shortcuts", "controls", "capture", "stats")
+
+
+def _text(tile: dict, key: str, limit: int) -> str:
+    return str(tile.get(key, "")).strip()[:limit]
+
+
+def _sizes(tile: dict) -> tuple[str, ...]:
+    """The sizes a tile may have."""
+    kind = tile.get("type")
+    if kind == "keys":
+        return ("1x1", "2x1")
+    if kind == "media":
+        return ("2x1", "2x2") if tile.get("media") == "now" else ("1x1",)
+    if kind == "volume":
+        return ("2x1",)
+    if kind == "stat":
+        return ("1x1", "2x1")
+    return ("1x1",)
+
+
+def clean_tile(tile: dict) -> dict:
+    """One tile, with only the fields its type uses. Raises ValueError with a readable reason."""
+    if not isinstance(tile, dict):
+        raise ValueError("A tile must be an object")
+    kind = str(tile.get("type", ""))
+    out: dict = {"type": kind}
+    if kind == "app":
+        out["app"] = _text(tile, "app", 400)
+        out["name"] = _text(tile, "name", 64)
+        if not out["app"]:
+            raise ValueError("An app tile needs an app")
+    elif kind == "keys":
+        out["label"] = _text(tile, "label", 24)
+        out["keys"] = _text(tile, "keys", 200)
+        if not out["label"]:
+            raise ValueError("A shortcut tile needs a name")
+        pads.parse(out["keys"])  # key presses only: never run, open or type
+    elif kind == "action":
+        out["action"] = str(tile.get("action", ""))
+        if out["action"] not in ACTIONS:
+            raise ValueError("Unknown PC action")
+    elif kind == "media":
+        out["media"] = str(tile.get("media", ""))
+        if out["media"] not in MEDIA:
+            raise ValueError("Unknown media button")
+    elif kind == "volume":
+        out["target"] = _text(tile, "target", 200) or "pc"
+        out["name"] = _text(tile, "name", 64)
+    elif kind == "stat":
+        out["stat"] = str(tile.get("stat", ""))
+        if out["stat"] not in STATS:
+            raise ValueError("Unknown stat")
+    elif kind == "link":
+        out["page"] = str(tile.get("page", ""))
+        if out["page"] not in LINKS:
+            raise ValueError("Unknown page")
+    else:
+        raise ValueError("Unknown tile type")
+    sizes = _sizes(out)
+    size = str(tile.get("size", sizes[0]))
+    out["size"] = size if size in sizes else sizes[0]
+    return out
+
+
+def validate(deck: dict) -> dict:
+    """Checks a deck from the phone. Raises ValueError with a readable reason."""
+    if not isinstance(deck, dict) or not isinstance(deck.get("pages"), list):
+        raise ValueError("A deck needs pages")
+    pages = deck["pages"]
+    if not 1 <= len(pages) <= MAX_PAGES:
+        raise ValueError(f"A deck has 1 to {MAX_PAGES} pages")
+    clean = []
+    for page in pages:
+        tiles = page.get("tiles", []) if isinstance(page, dict) else None
+        if not isinstance(tiles, list) or len(tiles) > MAX_TILES:
+            raise ValueError(f"A page has at most {MAX_TILES} tiles")
+        clean.append({"tiles": [clean_tile(t) for t in tiles]})
+    return {"pages": clean}
+
+
+def default(pinned: list[dict]) -> dict:
+    """The first deck: Now Playing, the first pinned apps, and the buttons people press most.
+    Apps that do not fit on the first page go on a second one, so nothing pinned is lost."""
+    first = [{"type": "media", "media": "now", "size": "2x2"}]
+    first += [_app(a) for a in pinned[:3]]
+    first += [
+        {"type": "media", "media": "play_pause", "size": "1x1"},
+        {"type": "media", "media": "next", "size": "1x1"},
+        {"type": "media", "media": "mute", "size": "1x1"},
+        {"type": "volume", "target": "pc", "name": "", "size": "2x1"},
+        {"type": "stat", "stat": "cpu", "size": "1x1"},
+        {"type": "action", "action": "lock", "size": "1x1"},
+        {"type": "action", "action": "display_off", "size": "1x1"},
+    ]
+    pages = [{"tiles": first}]
+    rest = pinned[3:]
+    while rest and len(pages) < MAX_PAGES:
+        pages.append({"tiles": [_app(a) for a in rest[:MAX_TILES]]})
+        rest = rest[MAX_TILES:]
+    return {"pages": pages}
+
+
+def _app(app: dict) -> dict:
+    return {"type": "app", "app": str(app["id"]), "name": str(app.get("name", "")), "size": "1x1"}
+
+
+def pinned_from(deck: dict) -> list[dict]:
+    """The pinned apps a deck holds, in deck order. Older phones still show these on their Apps page."""
+    seen, out = set(), []
+    for page in deck["pages"]:
+        for t in page["tiles"]:
+            if t["type"] == "app" and t["app"] not in seen:
+                seen.add(t["app"])
+                out.append({"id": t["app"], "name": t["name"]})
+    return out
+
+
+def follow_pins(deck: dict, pinned: list[dict]) -> dict:
+    """The deck after the pins changed on the PC or on an older phone: removed apps leave the deck,
+    new ones join the end of the first page."""
+    ids = {a["id"] for a in pinned}
+    pages = [{"tiles": [t for t in p["tiles"] if t["type"] != "app" or t["app"] in ids]} for p in deck["pages"]]
+    have = {t["app"] for p in pages for t in p["tiles"] if t["type"] == "app"}
+    for a in pinned:
+        if a["id"] not in have:
+            target = next((p for p in pages if len(p["tiles"]) < MAX_TILES), None)
+            if target is None:
+                break
+            target["tiles"].append(_app(a))
+    return {"pages": pages}

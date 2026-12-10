@@ -151,7 +151,7 @@ jobs:
           adb="$ANDROID_HOME/platform-tools/adb"
           "$adb" install -r "$(find apk -name app-debug.apk | head -1)"
           mkdir shots
-          pages="-1:connect 0:apps 1:search 2:playing 3:shortcuts 4:controls 5:capture 6:touch 7:stats 8:settings 99:night"
+          pages="-1:connect 0:home 1:search 2:playing 3:shortcuts 4:controls 5:capture 6:touch 7:stats 8:settings 99:night"
           n=0
           # Every page in dark (2) and light (1), Apple's two appearances.
           for theme in 2:dark 1:light; do
@@ -214,19 +214,25 @@ jobs:
             sleep 3
             "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-$name.png"
           done
-          # Apps with Labels under app icons off, then on again for the pictures after it.
+          # Home in Edit, with its wobbling tiles.
+          n=$((n + 1))
+          "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 2 --ei page 0 \
+            --ez home_edit true > /dev/null
+          sleep 5
+          "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-home-edit.png"
+          # Home with Labels under app icons off, then on again for the pictures after it.
           n=$((n + 1))
           "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 2 --ei page 0 \
             --ez labels false > /dev/null
           sleep 5
-          "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-apps-no-labels.png"
+          "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-home-no-labels.png"
           "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei page 0 --ez labels true > /dev/null
           sleep 2
           # A tablet, 1280 x 800 dp: it keeps the sidebar with labels.
           "$adb" shell wm size 1920x1200
           "$adb" shell wm density 240
           "$adb" shell am force-stop dev.mobiledock
-          for entry in 0:apps 8:settings; do
+          for entry in 0:home 8:settings; do
             page="${entry%%:*}"; name="${entry#*:}"; n=$((n + 1))
             "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 2 \
               --ei page "$page" > /dev/null
@@ -247,7 +253,7 @@ jobs:
             sleep 3
             "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-small-$name.png"
           done
-          for entry in 0:apps 5:capture; do
+          for entry in 0:home 5:capture; do
             page="${entry%%:*}"; name="${entry#*:}"; n=$((n + 1))
             "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 2 \
               --ei page "$page" > /dev/null
@@ -270,7 +276,7 @@ jobs:
           # Some pages with large system text, to catch labels that no longer fit.
           "$adb" shell settings put system font_scale 1.3
           "$adb" shell am force-stop dev.mobiledock
-          for entry in 0:apps 1:search 4:controls 5:capture 8:settings; do
+          for entry in 0:home 1:search 4:controls 5:capture 8:settings; do
             page="${entry%%:*}"; name="${entry#*:}"; n=$((n + 1))
             "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 1 \
               --ei page "$page" > /dev/null

@@ -498,3 +498,72 @@ def test_linux_lists_players_spotify_first(monkeypatch):
         {"id": "spotify", "app": "spotify", "title": "Song", "playing": True},
         {"id": "chromium.instance42", "app": "chromium", "title": "Movie", "playing": False},
     ]
+
+
+def test_deck_starts_from_pinned_apps(server):
+    channel, _ = pair(server, server.pairing.start())
+    assert call(channel, "apps.pin", 1, app="code.desktop")["ok"]
+    deck = call(channel, "deck.get", 2)["deck"]
+    tiles = deck["pages"][0]["tiles"]
+    assert tiles[0] == {"type": "media", "media": "now", "size": "2x2"}
+    assert {"type": "app", "app": "code.desktop", "name": "Code", "size": "1x1"} in tiles
+    assert any(t["type"] == "volume" for t in tiles)
+
+
+def test_deck_from_phone_runs_only_keys():
+    from mobiledock_host import deck
+
+    ok = deck.validate({"pages": [{"tiles": [
+        {"type": "keys", "label": "Group", "keys": "Ctrl+G", "size": "2x1"},
+        {"type": "action", "action": "lock"},
+        {"type": "media", "media": "now", "size": "9x9", "extra": "dropped"},
+    ]}]})
+    assert ok["pages"][0]["tiles"][0] == {"type": "keys", "label": "Group", "keys": "Ctrl+G", "size": "2x1"}
+    assert ok["pages"][0]["tiles"][1]["size"] == "1x1"
+    assert ok["pages"][0]["tiles"][2] == {"type": "media", "media": "now", "size": "2x1"}
+    # Programs, web pages and typed text stay in the pads, which only the PC owner writes.
+    for keys in ("run calc.exe", "open https://example.com", "type hello", "Ctrl+C | run calc.exe"):
+        with pytest.raises(ValueError):
+            deck.validate({"pages": [{"tiles": [{"type": "keys", "label": "X", "keys": keys}]}]})
+    for bad in ({"type": "action", "action": "shutdown"}, {"type": "run", "target": "calc"},
+                {"type": "link", "page": "nowhere"}, {"type": "app", "app": ""}, "tile"):
+        with pytest.raises(ValueError):
+            deck.validate({"pages": [{"tiles": [bad]}]})
+    with pytest.raises(ValueError):
+        deck.validate({"pages": [{"tiles": []}] * 6})
+    with pytest.raises(ValueError):
+        deck.validate({"pages": []})
+
+
+def test_deck_set_syncs_pins_and_tells_other_phones(server):
+    a, _ = pair(server, server.pairing.start())
+    b, _ = pair(server, server.pairing.start())
+    new = {"pages": [{"tiles": [{"type": "app", "app": "firefox.desktop", "name": "Firefox"},
+                                {"type": "keys", "label": "Copy", "keys": "Ctrl+C"}]}]}
+    saved = call(a, "deck.set", 1, deck=new)["deck"]
+    assert saved["pages"][0]["tiles"][1]["keys"] == "Ctrl+C"
+    assert server.config.pinned() == [{"id": "firefox.desktop", "name": "Firefox"}]
+    b.sock.settimeout(3)
+    assert b.recv() == {"t": "event", "e": "apps"}
+    assert b.recv() == {"t": "event", "e": "deck"}
+    reply = call(a, "deck.set", 2, deck={"pages": [{"tiles": [{"type": "keys", "label": "X", "keys": "run calc"}]}]})
+    assert not reply["ok"]
+    assert call(a, "deck.get", 3)["deck"] == saved  # a refused deck changes nothing
+
+
+def test_deck_follows_pins_from_the_pc(server):
+    server.get_deck()
+    server.set_pinned([{"id": "code.desktop", "name": "Code"}])
+    apps = [t["app"] for p in server.get_deck()["pages"] for t in p["tiles"] if t["type"] == "app"]
+    assert apps == ["code.desktop"]
+    server.set_pinned([])
+    assert not [t for p in server.get_deck()["pages"] for t in p["tiles"] if t["type"] == "app"]
+
+
+def test_keys_press_parses_on_the_pc(server):
+    keys = []
+    server.platform.key = lambda k, m: keys.append((k, tuple(m)))
+    channel, _ = pair(server, server.pairing.start())
+    assert call(channel, "keys.press", 1, keys="Ctrl+Shift+Z")["ok"]
+    assert keys == [("z", ("ctrl", "shift"))]
+    assert not call(channel, "keys.press", 2, keys="run calc.exe")["ok"]

@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from . import deck as decks
 from . import pads
 from . import search
 from . import protocol as p
@@ -268,7 +269,7 @@ class Session:
 class DockServer:
     SLOW = {"search.run", "search.icon", "pad.run", "mixer.list", "mixer.set", "volume.get", "volume.set", "clipboard.get_text", "clipboard.set_text", "host.info",
             "update.refresh", "system", "apps.available", "apps.launch", "apps.pin", "apps.icon", "screenshot", "record.start", "record.stop",
-            "media", "media.status", "media.art", "media.seek", "media.jump", "media.shuffle", "media.repeat", "media.pick", "update.chunk"}
+            "media", "media.status", "media.art", "media.seek", "media.jump", "media.shuffle", "media.repeat", "media.pick", "update.chunk", "keys.press"}
 
     def __init__(self, config: Config, platform: Platform, notify: Callable[[str, str], None] | None = None):
         self.config = config
@@ -379,12 +380,37 @@ class DockServer:
         return pinned
 
     def set_pinned(self, pinned: list[dict], origin: "Session | None" = None) -> None:
-        self.config.set_pinned(pinned)
+        """New pins from the PC window or an older phone. The Home deck follows them."""
+        deck = self.config.deck()
+        if deck is None:
+            self.config.set_pinned(pinned)
+        else:
+            self.config.set_deck(decks.follow_pins(deck, pinned), pinned)
+        self._tell_others(origin, "apps", "deck")
+
+    def get_deck(self) -> dict:
+        """The Home deck. The first time, it is built from the pinned apps."""
+        deck = self.config.deck()
+        if deck is None:
+            deck = decks.default(self.config.pinned())
+            self.config.set_deck(deck)
+        return deck
+
+    def set_deck(self, deck: dict, origin: "Session | None" = None) -> dict:
+        """A deck from the phone. Checked first: a phone can never make the PC run something new.
+        The pinned apps become the apps on the deck, so older phones show the same apps."""
+        clean = decks.validate(deck)
+        self.config.set_deck(clean, decks.pinned_from(clean))
+        self._tell_others(origin, "apps", "deck")
+        return clean
+
+    def _tell_others(self, origin: "Session | None", *events: str) -> None:
         with self.lock:
             sessions = [s for s in self.sessions if s is not origin]
         for s in sessions:
             try:
-                s.send({"t": "event", "e": "apps"})
+                for e in events:
+                    s.send({"t": "event", "e": e})
             except OSError:
                 s.close()
 
@@ -392,7 +418,8 @@ class DockServer:
 
     def export_setup(self) -> dict:
         """Pinned apps and shortcut pads. Never pairing keys, tokens or anything secret."""
-        return {"mobile_dock_setup": 1, "pinned": self.config.pinned(), "pads": self.config.data["pads"],
+        return {"mobile_dock_setup": 1, "pinned": self.config.pinned(), "deck": self.config.deck(),
+                "pads": self.config.data["pads"],
                 "search": self.config.data["search"], "search_icons": self.config.data.get("search_icons", {})}
 
     def import_setup(self, data: dict) -> str:
@@ -409,6 +436,9 @@ class DockServer:
         self.set_pads(data.get("pads", []))
         if presets:
             self.set_search(presets, icons)
+        deck = decks.validate(data["deck"]) if isinstance(data.get("deck"), dict) else None
+        if deck is not None:
+            self.config.set_deck(deck)  # set_pinned below then adds any pinned app the deck misses
         self.set_pinned(pinned)
         return f"Imported {len(pinned)} pinned apps and {len(self.config.data['pads'])} shortcut pads"
 
@@ -554,6 +584,21 @@ class DockServer:
             return {"recording": pf.is_recording()}
         if cmd == "apps.pinned":
             return {"apps": self.config.pinned()}
+        if cmd == "deck.get":
+            return {"deck": self.get_deck()}
+        if cmd == "deck.set":
+            try:
+                return {"deck": self.set_deck(msg["deck"], origin)}
+            except ValueError as exc:
+                raise PlatformError(str(exc)) from None
+        if cmd == "keys.press":
+            # Key presses only, as in a shortcut pad. The phone could send these one by one anyway.
+            try:
+                steps = pads.parse(str(msg["keys"])[:200])
+            except ValueError as exc:
+                raise PlatformError(str(exc)) from None
+            self._run_steps([{"do": "keys", "keys": steps}])
+            return None
         if cmd == "apps.available":
             return {"apps": pf.list_apps()}
         if cmd == "apps.pin":

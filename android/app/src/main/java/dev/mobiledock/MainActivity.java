@@ -44,7 +44,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     private LinearLayout hostList;
     private EditText addressField;
     private FrameLayout content;
-    private AppsPanel apps;
+    private HomePanel home;
     private ShortcutsPanel shortcuts;
     private TextView watchStatus;
     private StatsPanel stats;
@@ -155,7 +155,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             Ui.loadTheme(this, WatchService.prefs(this));
             if (dockView != null) rebuildDock();
         }
-        int page = intent.getIntExtra("page", APPS);
+        int page = intent.getIntExtra("page", HOME);
         if (page < 0) {
             showConnect();
             // CI pictures each state of the PC list, and each page of Other ways to connect.
@@ -189,6 +189,13 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         search.setLive(intent.getBooleanExtra("search_live", false));  // CI pictures Search with Live on too
         if (intent.getBooleanExtra("search_live", false)) search.demoText("Szia!\nHogy vagy?");
         select(page);
+        if (intent.getBooleanExtra("home_edit", false)) {  // CI pictures Home in Edit, once the deck has loaded
+            home.postDelayed(new Runnable() {
+                public void run() {
+                    home.setEditing(true);
+                }
+            }, 1500);
+        }
         return true;
     }
 
@@ -408,6 +415,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         WatchService.dockVisible = false;
         if (root != null) root.removeCallbacks(dimTask);
         if (search != null) search.setActive(false);  // the PC stops reading its text box while the dock is hidden
+        if (home != null) home.setActive(false);  // live tiles stop asking the PC
     }
 
     @Override
@@ -415,6 +423,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         super.onResume();
         WatchService.dockVisible = true;
         if (search != null && current == SEARCH) search.setActive(true);
+        if (home != null && current == HOME && dockView != null && dockView.getVisibility() == View.VISIBLE) home.setActive(true);
         if (root != null) {
             root.removeCallbacks(statusTick);
             root.post(statusTick);
@@ -460,9 +469,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             setFullscreen(false);
             return;
         }
-        if (docked && apps.arranging()) {
-            select(APPS);
-            apps.setArrange(false);
+        if (docked && home.editing()) {  // Back leaves Edit and saves, like Done
+            home.setEditing(false);
             return;
         }
         if (docked && current == SETTINGS && settings.back()) return;  // a Settings page returns to the list
@@ -470,8 +478,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             select(CONTROLS);
             return;
         }
-        if (docked && current != APPS) {
-            select(APPS);
+        if (docked && current != HOME) {
+            select(HOME);
             return;
         }
         finish();
@@ -1001,7 +1009,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
 
     // Dock -------------------------------------------------------------------
 
-    private static final int APPS = 0, SEARCH = 1, PLAYING = 2, SHORTCUTS = 3, CONTROLS = 4, CAPTURE = 5,
+    private static final int HOME = 0, SEARCH = 1, PLAYING = 2, SHORTCUTS = 3, CONTROLS = 4, CAPTURE = 5,
             TOUCH = 6, STATS = 7, SETTINGS = 8;
     private int current;
     private boolean fullscreen;
@@ -1015,8 +1023,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     private boolean pcConnected;
     private String pcStatus = "Connecting";
     /** Pages with a row in the sidebar. Settings has the gear, Capture opens from Controls. */
-    private static final int[] SIDEBAR_PAGES = {APPS, SEARCH, PLAYING, SHORTCUTS, CONTROLS, TOUCH, STATS};
-    private static final String[] SIDEBAR_NAMES = {"Apps", "Search", "Playing", "Shortcuts", "Controls", "Touch",
+    private static final int[] SIDEBAR_PAGES = {HOME, SEARCH, PLAYING, SHORTCUTS, CONTROLS, TOUCH, STATS};
+    private static final String[] SIDEBAR_NAMES = {"Home", "Search", "Playing", "Shortcuts", "Controls", "Touch",
         "Stats"};
     private static final Icon.Kind[] SIDEBAR_ICONS = {Icon.Kind.APPS, Icon.Kind.SEARCH, Icon.Kind.MUSIC,
         Icon.Kind.COMMAND, Icon.Kind.SLIDERS, Icon.Kind.TOUCHPAD, Icon.Kind.CHART};
@@ -1041,7 +1049,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         showPc(pcConnected, pcStatus);  // a rebuilt dock shows the real state, not "connected"
         if (connectView != null) connectView.setVisibility(View.GONE);
         dockBanner.setVisibility(View.GONE);
-        apps.load();
+        home.load();
         resetIdle();
     }
 
@@ -1085,17 +1093,22 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         dock.addView(dockBanner, Ui.fillWidth(this, 2));
 
         content = new FrameLayout(this);
-        apps = new AppsPanel(this, client, new AppsPanel.LaunchListener() {
+        home = new HomePanel(this, client, new HomePanel.Host() {
             @Override
             public void launched(String appName) {
                 // Opening a music app jumps to Now playing, like a car dashboard.
                 if (MUSIC_APPS.matcher(appName).find()) select(PLAYING);
             }
+
+            @Override
+            public void open(String page) {
+                openPage(page);
+            }
         });
         media = new MediaPanel(this, client, new Runnable() {
             @Override
             public void run() {
-                select(APPS);
+                select(HOME);
             }
         });
         media.setBackdropListener(new MediaPanel.Backdrop() {
@@ -1128,7 +1141,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             }
         });
         updates = new UpdatesPanel(this, client, updater);
-        panels.add(apps);
+        panels.add(home);
         search = new SearchPanel(this, client);
         panels.add(search);
         panels.add(media);
@@ -1200,7 +1213,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         exit.setVisibility(View.GONE);
         frame.addView(exit, elp);
         exitFull = exit;
-        select(APPS);
+        select(HOME);
         return frame;
     }
 
@@ -1408,6 +1421,27 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         scan();
     }
 
+    /** A link tile on Home: the page, and the tab inside it. */
+    private void openPage(String page) {
+        if ("touchpad".equals(page) || "functions".equals(page) || "sign".equals(page)) {
+            touch.show("touchpad".equals(page) ? 0 : "functions".equals(page) ? 1 : 2);
+            select(TOUCH);
+        } else if ("type".equals(page) || "search".equals(page)) {
+            search.setLive("type".equals(page));
+            select(SEARCH);
+        } else if ("playing".equals(page)) {
+            select(PLAYING);
+        } else if ("shortcuts".equals(page)) {
+            select(SHORTCUTS);
+        } else if ("controls".equals(page)) {
+            select(CONTROLS);
+        } else if ("capture".equals(page)) {
+            select(CAPTURE);
+        } else if ("stats".equals(page)) {
+            select(STATS);
+        }
+    }
+
     private void select(int index) {
         int was = current;
         current = index;
@@ -1437,7 +1471,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             gear.setBackground(index == SETTINGS ? Ui.rounded(this, Ui.SELECTED, 18) : null);
             ((Icon) ((ImageView) gear).getDrawable()).setColor(index == SETTINGS ? Ui.ACCENT : Ui.MUTED);
         }
-        if (index != APPS && apps.arranging()) apps.setArrange(false);
+        home.setActive(index == HOME);
         media.setActive(index == PLAYING);
         stats.setActive(index == STATS);
         if (index == SHORTCUTS) shortcuts.load();
@@ -1493,7 +1527,6 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                 break;
             case DockClient.CONNECTED:
                 showDock();
-                apps.setPc(client.hostName);
                 showPc(true, "127.0.0.1".equals(client.host) ? "USB" : "Wi-Fi");
                 final String connectedHost = client.host;
                 client.request("host.info", null, new DockClient.Callback() {
@@ -1541,7 +1574,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     @Override
     public void onEvent(JSONObject event) {
         String e = event.optString("e");
-        if ("apps".equals(e) && apps != null) apps.load();
+        if (("apps".equals(e) || "deck".equals(e)) && home != null) home.load();
         if ("pads".equals(e) && shortcuts != null) shortcuts.load();
         if ("search".equals(e) && search != null) search.load();
         if ("type".equals(e) && search != null) search.onTypeEvent(event);

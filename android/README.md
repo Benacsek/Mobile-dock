@@ -30,12 +30,12 @@ Debug builds from the Actions tab are signed with a different key on every run. 
 
 On a phone, a slim floating column of icons on the left holds Fullscreen, the 7 pages and Settings (the gear, at the bottom). Long press an icon to see its name. The gear shows an orange dot while the PC is not connected. Your PC's name and connection sit at the top of Settings, with the reason and what to check when it is not connected. On a tablet (600 dp or more on the short side), a sidebar lists the 7 pages by name, with your PC, Fullscreen and Settings at the top. The look follows Apple's design guidelines, in light or dark.
 
-App icons all get the same rounded-square shape. Names can use two lines. The grid spreads apps evenly over the rows, so 8 apps make two rows of 4.
+App icons all get the same rounded-square shape. Names can use two lines.
 
-- Apps: tap a tile to open it on the PC. Long press a tile to drag it. Drop it on another tile to move it there, or on the red bar to unpin. Its icons are + to pin more apps and the dots for Arrange.
+- Home: a deck of tiles on up to 5 pages. Swipe sideways or tap the dots at the top to change page. Tiles: an app, a shortcut (keys such as Ctrl+Z), a PC action, a media button, Now playing (wide or big, with the cover), a volume slider for the PC or one app, a live stat (CPU, GPU or memory, with a graph when wide) and a link to another page of the dock. Tap Edit at the top: the tiles wobble, + adds one, a tap on a tile opens its size, its page and Remove, and a long press drags it. Done or Back saves Home on the PC. With an older PC app, Home shows the pinned apps and cannot be edited.
 - Search: type in the box and tap Search. Auto picks the place: a keyword like `w Eiffel Tower` or `map pizza near me`, a site like `youtube` or `github.com`, the app in front on the PC, then the default search. Tap a preset chip to choose one yourself. Long press a chip to see its keyword. Your last 10 searches sit below, one tap to repeat.
 - Search and Type switch the page at the top. Search shows the box, the Search button, the preset chips and Recent. Type is always live: the box fills the page and is mirrored to the PC as you write, into whatever has the cursor, such as a chat or Word. On Windows it is two way when the PC box can be read: the phone box starts with the PC text, and changes made on the PC show on the phone within a fifth of a second. The phone sends each change as "replace these letters", the PC selects them and types over them, and if the PC changed first, its text wins. Changes from the PC wait while you type and land when you pause, with the cursor kept in place. A line above the box names the PC box and says if it syncs both ways, one way, or is a password box, which is never read. When the PC box can't be read, autocorrect fixes delete and retype only the changed letters, as before. Send sits beside the box at the top, where the phone keyboard never covers it. It presses Enter on the PC: it sends a chat message, or starts a new line in Word. A two-way box then shows what the PC did, such as an empty chat box. A one-way box clears. The return key on the phone keyboard adds a line break that goes to the PC as Shift+Enter, a new line in chats such as Messenger without sending. Typed text is not saved in Recent. If you click into another box on the PC mid-word, the next correction deletes letters there, so finish the word first.
-- Playing: album art, title, artist, album and a progress bar you can drag to seek. Play, skip, shuffle and repeat. A slider and mute button set the PC volume, the same level as the taskbar. The -5 and +5 buttons move a video or song by 5 seconds, even with its window in the background. Opening Spotify or another music app from Apps jumps here. A player that starts playing takes over, and a paused one stays until another starts. The app name at the top has an arrow: tap it to pick which player to control. Firefox, Chrome and Edge show by name.
+- Playing: album art, title, artist, album and a progress bar you can drag to seek. Play, skip, shuffle and repeat. A slider and mute button set the PC volume, the same level as the taskbar. The -5 and +5 buttons move a video or song by 5 seconds, even with its window in the background. Opening Spotify or another music app from Home jumps here. A player that starts playing takes over, and a paused one stays until another starts. The app name at the top has an arrow: tap it to pick which player to control. Firefox, Chrome and Edge show by name.
 - Shortcuts: tiles for the app in front on the PC. The pad name at the top opens a list: Follow the app in front, or one pad that stays. While it follows, the name reads "Auto: Figma".
 - Controls: six tiles for Lock, Screen off, Sleep, Show desktop, Task Manager and Capture. Sleep asks first. Shut down sits below the tiles in red and also asks first. Sound has the PC volume on top, then one line per app playing sound, each with a slider and a mute button. The list reloads every 5 seconds while the page is open.
 - Capture (from Controls, Back returns there): screenshot, snip a region (Win+Shift+S on Windows), record, picture to the PC clipboard and files to Downloads. Files to Downloads takes several files or photos at once on Android 4.3 and newer. Clipboard text: Phone to PC and PC to phone.
@@ -45,11 +45,10 @@ App icons all get the same rounded-square shape. Names can use two lines. The gr
   - Sign: draw with your finger. Send to PC puts a PNG with a clear background on the clipboard. Paste it with Ctrl+V.
 - Stats: CPU, GPU, memory, network and disk graphs for the last minute, plus the busiest apps. Temperatures and fan speeds show when the PC can read them.
 - Settings: the PC, Start with the PC and Disconnect at the top, then a short list of four groups. Disconnect asks first. Each group opens its own page, and Back or Settings at the top returns to the list.
-  - Display: Appearance (Automatic, Light or Dark), accent color, app icon size and app labels. With labels off, Apps shows only the icons, a little bigger.
+  - Display: Appearance (Automatic, Light or Dark), accent color, app icon size and app labels. With labels off, Home shows app icons without names, a little bigger.
   - Idle screen: its color, its tiles, when it shows, and Preview.
   - Buttons and feedback: tap vibration and the volume buttons switch.
   - Updates: the phone and PC versions, the PC's update status, Check now and Copy diagnostics.
-- Arrange: the dots icon on Apps. A tap picks a tile up. Tap the icon again or press Back when you are done.
 - Fullscreen: the two arrows icon at the top of the icons or the sidebar hides them on any page. Tap the small button in the corner or press Back to bring it back.
 
 Idle screen: after 5 minutes without a touch, the dock dims to a bedside clock on black. The first touch brings the dock back and does not press anything. In Settings, Idle screen, pick:
@@ -116,9 +115,10 @@ Demo mode shows sample data instead of a PC. It only works in debuggable builds,
 adb shell am start -n dev.mobiledock/.MainActivity --ez demo true --ei page 0
 ```
 
-Pages: -1 connect, 0 Apps, 1 Search, 2 Playing, 3 Shortcuts, 4 Controls, 5 Capture, 6 Touch, 7 Stats, 8 Settings, 99 the night clock.
+Pages: -1 connect, 0 Home, 1 Search, 2 Playing, 3 Shortcuts, 4 Controls, 5 Capture, 6 Touch, 7 Stats, 8 Settings, 99 the night clock.
 On page 8, `--ei settings_page N` opens a Settings page: 0 the list, 1 Display, 2 Idle screen, 3 Buttons and feedback, 4 Updates, 5 the big tile picker.
 `--ez labels false` saves Labels under app icons as off, `--ez labels true` turns it back on.
+On page 0, `--ez home_edit true` opens Home in Edit.
 On page -1, `--es connect_state searching|found|none` fills the PC list with sample PCs, and `--ei connect_page N` opens one of the other ways to connect: 0 the list, 1 Enter address, 2 USB cable, 3 Start with the PC.
 On page 99, `--ei idle_main`, `--ei idle_tiles`, `--ei idle_color` and `--es idle_order` pick the tiles, color and order. idle_tiles adds up the side tiles: 1 Date, 2 Calendar, 4 Playing, 8 Battery, 32 Clock.
 
@@ -159,7 +159,7 @@ If you lose the key, phones can't update anymore. You'd have to uninstall and re
 | `MainActivity.java` | Connect page, icon rail and sidebar, pages, fullscreen |
 | `Ui.java`, `Icon.java`, `IconPaths.java` | Light and dark colors, Inter, list rows, and the Phosphor icons drawn as paths |
 | `Kit.java` | iOS controls drawn in code: switch, segmented control, slider, floating glass panel |
-| `AppsPanel.java` | Pinned apps grid with drag and drop and arrange mode |
+| `HomePanel.java`, `DeckGrid.java` | Home: the tile deck, its pages and Edit, and the grid that packs tiles of 1x1, 2x1 and 2x2 |
 | `ControlsPanel.java`, `CapturePanel.java` | PC controls, capture and sending |
 | `VolumeRow.java` | One volume slider with its mute button, on Controls and Now Playing |
 | `TouchPanel.java`, `SignPanel.java` | Touchpad, keyboard and signature pad |

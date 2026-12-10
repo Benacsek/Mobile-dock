@@ -26,7 +26,7 @@ Now playing controls the player that last started playing. A paused player stays
 
 1. Windows Firewall asks about network access. Allow it on private networks only.
 2. On the Phone page, click Pair new phone. A 6 digit PIN appears with a 3 minute countdown.
-3. On the Apps page, click Add apps to choose what the phone shows. You can also do this from the phone.
+3. On the Apps page, click Add apps to choose what the phone shows on Home. You can also add apps and other tiles from the phone, with Edit on Home.
 4. Scan the QR code next to the PIN with the phone's camera, then tap Pair. Or tap the PC in the phone app and type the PIN. Older phones' cameras may not read QR codes. The PIN always works.
 5. On the Settings page, turn Start with Windows on if you want the dock ready after every login. It starts in the tray, with no window.
 

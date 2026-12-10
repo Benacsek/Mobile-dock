@@ -74,6 +74,9 @@ Requests are JSON with `t` and an optional numeric `id`. If `id` is present, the
 | apps.reorder | ids: [app ids] | apps |
 | apps.launch | app | |
 | apps.icon | app | png (base64, empty when there is none) |
+| deck.get | | deck: the Home deck, see below |
+| deck.set | deck | deck, as the PC saved it. Fails with a reason when a tile is not allowed. |
+| keys.press | keys: a key list such as "ctrl+z" or "ctrl+shift+t, enter" | |
 | media | action: play_pause, next, prev, vol_up, vol_down, mute | title, artist, playing |
 | media.status | | title, artist, album, playing, position, duration, shuffle, repeat, art_id, app, player (the id being controlled), players: [{id, app, title, playing}] |
 | media.art | | art (base64 PNG or JPEG) |
@@ -123,9 +126,28 @@ Mouse and keyboard messages are usually sent without `id`, so the PC does not re
 The PC may also send events on its own:
 
 - `{"t":"event","e":"apps"}`: pinned apps changed. The phone reloads them.
+- `{"t":"event","e":"deck"}`: another phone saved Home. The phone reloads it.
 - `{"t":"event","e":"pads"}`: shortcut pads changed.
 - `{"t":"event","e":"context","app":"Figma.exe","title":"...","pad":"figma"}`: another app came to the front.
 - `{"t":"event","e":"type","sync":"both","text":"...","field":"Discord, Message"}`: the focused text box on the PC changed. Sent only to phones that turned `type.watch` on.
+
+### Home deck
+
+`{"pages": [{"tiles": [tile, ...]}, ...]}`, at most 5 pages and 40 tiles a page. The PC keeps it in its config. Every tile has `type` and `size`: `1x1`, `2x1` (two columns wide) or `2x2`. The phone packs the tiles of a page in order, left to right, first fit.
+
+| type | Fields | Sizes |
+| --- | --- | --- |
+| app | app (an id from apps.available), name | 1x1 |
+| keys | label, keys | 1x1, 2x1 |
+| action | action: lock, sleep, display_off, desktop, task_manager, screenshot, snip | 1x1 |
+| media | media: play_pause, next, prev, mute, now | now: 2x1, 2x2. Others: 1x1 |
+| volume | target: pc or an id from mixer.list, name | 2x1 |
+| stat | stat: cpu, gpu, ram | 1x1, 2x1 |
+| link | page: touchpad, functions, sign, type, search, playing, shortcuts, controls, capture, stats | 1x1 |
+
+The PC checks every tile in `deck.set` and `keys.press`. Keys must parse as key presses only. A phone can never save a tile that starts a program, opens a web page or types text. Those stay in the shortcut pads, which only the PC window edits.
+
+The app tiles and the pinned apps stay in step. `deck.set` pins the apps on Home in their order. `apps.pin`, `apps.unpin` and `apps.reorder` add, remove or keep app tiles to match. The first `deck.get` builds one page from the pinned apps.
 
 ### Two-way Type
 
