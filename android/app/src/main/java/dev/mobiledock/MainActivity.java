@@ -1238,10 +1238,10 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         return Ui.dp(this, rail ? (railNames() ? 82 : 70) : 206);
     }
 
-    /** Names under the rail icons need a phone at least 340 dp tall in landscape. */
+    /** Names under the rail icons need a phone at least 330 dp tall in landscape. */
     private boolean railNames() {
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        return Math.min(dm.widthPixels, dm.heightPixels) / dm.density >= 340;
+        return Math.min(dm.widthPixels, dm.heightPixels) / dm.density >= 330;
     }
 
     /**
