@@ -52,7 +52,7 @@ final class StatsPanel extends LinearLayout {
             addView(head);
             addView(value);  // under the title, like an iOS widget, so narrow cards never overlap
             detail = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
-            detail.setSingleLine(true);
+            detail.setMaxLines(2);  // a long processor name or "Up 176 KB/s" wraps instead of ending in "…"
             detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
             addView(detail);
             this.graph = graph;

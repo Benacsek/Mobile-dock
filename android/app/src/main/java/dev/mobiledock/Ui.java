@@ -405,6 +405,8 @@ final class Ui {
         name.setMaxLines(2);  // "Show desktop" and "Zoom to selection" wrap instead of ending in "…"
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER);
+        // Room for two lines under an icon, so icons sit at the same height whether the label wraps or not.
+        if (kind != null) name.setMinLines(2);
         t.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         return t;

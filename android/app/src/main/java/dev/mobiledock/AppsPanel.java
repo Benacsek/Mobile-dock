@@ -160,6 +160,7 @@ final class AppsPanel extends LinearLayout {
 
         ScrollView scroll = new ScrollView(c);
         gridScroll = scroll;
+        Kit.fadeEdges(scroll);  // a small phone sees the last row fade out, so it knows to scroll
         grid = Ui.column(c);
         scroll.addView(grid);
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));

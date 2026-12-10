@@ -106,7 +106,11 @@ final class ControlsPanel extends ScrollView {
         sound.addView(masterLine);
         mixerRows = Ui.column(c);
         sound.addView(mixerRows);
-        right.addView(sound);
+        // The tiles on the left have a small gap above them. The same gap here lines the tops up.
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Ui.dp(c, Ui.SPACE_XS);
+        right.addView(sound, slp);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         rlp.leftMargin = Ui.dp(c, 14);
         columns.addView(right, rlp);
