@@ -409,8 +409,10 @@ final class HomePanel extends LinearLayout {
                 final ViewGroup g = (ViewGroup) view;
                 int room = b - t - g.getPaddingTop() - g.getPaddingBottom();
                 if (g.getChildCount() > 1) {
-                    View label = g.getChildAt(1);
-                    room -= label.getMeasuredHeight() + ((LayoutParams) label.getLayoutParams()).topMargin;
+                    // Its full height, not the measured one: a label without room is measured clipped.
+                    TextView label = (TextView) g.getChildAt(1);
+                    room -= label.getLineHeight() + label.getPaddingTop() + label.getPaddingBottom()
+                            + ((LayoutParams) label.getLayoutParams()).topMargin;
                 }
                 final int side = Math.max(size / 2, Math.min(size, room));
                 if (blp.width != side) {
