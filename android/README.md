@@ -28,7 +28,7 @@ Debug builds from the Actions tab are signed with a different key on every run. 
 
 ## Use
 
-On a phone, a slim floating column on the left holds Fullscreen, then 5 sections: Home, Search, Playing, Touch and PC, then Settings (the gear, at the bottom). Their names sit under the icons when the column has room for them. On a short phone they hide, and a long press on an icon shows its name. The gear shows an orange dot while the PC is not connected. Your PC's name and connection sit at the top of Settings, with the reason and what to check when it is not connected. On a tablet (600 dp or more on the short side), a sidebar lists the 5 sections by name, with your PC, Fullscreen and Settings at the top. Teal marks actions and selection, and every tile is a keycap that sinks when you press it, in light or dark.
+On a phone, a slim floating column on the left holds Fullscreen, then 5 sections: Home, Search, Playing, Touch and PC, then Settings (the gear, at the bottom). A long press on an icon shows its name. The gear shows an orange dot while the PC is not connected. Your PC's name and connection sit at the top of Settings, with the reason and what to check when it is not connected. On a tablet (600 dp or more on the short side), a sidebar lists the 5 sections by name, with your PC, Fullscreen and Settings at the top. Teal marks actions and selection, and every tile is a keycap that sinks when you press it, in light or dark.
 
 App icons all get the same rounded-square shape. Names can use two lines.
 

@@ -4,6 +4,10 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.11.1
+
+- The icon column on phones shows icons only, without names, and is a little narrower. A long press on an icon still shows its name.
+
 ## 2.11.0
 
 - Edit Home on the PC: the new Home page in the PC window shows your tiles as keycaps. Add, move, resize and remove tiles, and add or remove pages. The phone shows each change at once, and edits on the phone show on the PC.
