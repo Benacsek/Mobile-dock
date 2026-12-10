@@ -191,14 +191,14 @@ final class Kit {
 
     /**
      * A segmented control as wide as its labels, not the whole row: each segment fits its text,
-     * at least 88 dp wide. It sits at the left of a header, so the page below it leads.
+     * at least 72 dp wide. It sits at the left of a header, so the page below it leads.
      */
     static LinearLayout compactSegmented(Context c, String[] items, int chosen, OnPick pick) {
         LinearLayout bar = segmented(c, items, chosen, pick);
-        int pad = Ui.dp(c, Ui.SPACE_L);
+        int pad = Ui.dp(c, Ui.SPACE_M);
         for (int i = 0; i < bar.getChildCount(); i++) {
             TextView seg = (TextView) bar.getChildAt(i);
-            seg.setMinWidth(Ui.dp(c, 88));
+            seg.setMinWidth(Ui.dp(c, 72));
             seg.setPadding(pad, 0, pad, 0);
             seg.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.MATCH_PARENT));
