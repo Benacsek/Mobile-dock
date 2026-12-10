@@ -134,7 +134,9 @@ final class HomePanel extends LinearLayout {
             }
         });
         header.addView(add);
+        // Edit is plain accent text, as in iOS, so it does not compete with the tiles.
         edit = Ui.button(c, "Edit");
+        edit.setBackground(Ui.pressable(c, 0x00000000, Ui.PRESSED, 24));
         edit.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -512,7 +514,7 @@ final class HomePanel extends LinearLayout {
 
     private static LayoutParams stripCell(Context c, int i) {
         LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
-        lp.leftMargin = i == 0 ? 0 : Ui.dp(c, Ui.SPACE_S);  // the same gap as the grid
+        lp.leftMargin = i == 0 ? 0 : Ui.dp(c, DeckGrid.GAP_DP);  // the same gap as the grid
         return lp;
     }
 
@@ -628,7 +630,8 @@ final class HomePanel extends LinearLayout {
         final boolean wide = "2x1".equals(size), xl = "3x2".equals(size);
         LinearLayout v = Ui.column(c);
         v.setGravity(Gravity.CENTER_VERTICAL);
-        v.setBackground(Ui.tileBackground(c));
+        // A card, not a key: it holds its own buttons, so the keycap edge would only add noise.
+        v.setBackground(Ui.pressable(c, Ui.SURFACE, Ui.PRESSED, Ui.RADIUS_M));
         int p = Ui.dp(c, Ui.SPACE_M);
         v.setPadding(p, p, p, p);
         v.setClickable(true);
@@ -723,7 +726,7 @@ final class HomePanel extends LinearLayout {
         Context c = getContext();
         LinearLayout v = Ui.column(c);
         v.setGravity(Gravity.CENTER_VERTICAL);
-        v.setBackground(Ui.keycap(c, Ui.SURFACE, false));
+        v.setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_M));  // it shows a value: a flat card, no key
         v.setPadding(Ui.dp(c, Ui.SPACE_M), Ui.dp(c, Ui.SPACE_S), Ui.dp(c, Ui.SPACE_XS), Ui.dp(c, Ui.SPACE_S));
         boolean pc = "pc".equals(target);
         TextView label = Ui.strong(c, pc ? "PC volume" : name, Ui.TYPE_LABEL, Ui.TEXT);
@@ -754,7 +757,7 @@ final class HomePanel extends LinearLayout {
         Context c = getContext();
         int k = Math.max(0, indexOf(STATS, stat));
         LinearLayout v = Ui.column(c);
-        v.setBackground(Ui.keycap(c, Ui.SURFACE, false));
+        v.setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_M));  // it shows a value: a flat card, no key
         int p = Ui.dp(c, Ui.SPACE_M);
         v.setPadding(p, p, p, p);
         v.setGravity(wide ? Gravity.TOP : Gravity.CENTER);

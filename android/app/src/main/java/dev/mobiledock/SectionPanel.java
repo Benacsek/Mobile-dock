@@ -23,7 +23,7 @@ final class SectionPanel extends LinearLayout {
         this.extras = extras;
         FrameLayout body = new FrameLayout(c);
         for (View v : pages) body.addView(v);
-        seg = Kit.segmented(c, names, 0, new Kit.OnPick() {
+        seg = Kit.compactSegmented(c, names, 0, new Kit.OnPick() {
             @Override
             public void picked(int index) {
                 show(index);
@@ -32,7 +32,8 @@ final class SectionPanel extends LinearLayout {
         });
         LinearLayout header = Ui.row(c);
         header.setMinimumHeight(Ui.dp(c, 44));
-        header.addView(seg, new LayoutParams(0, Ui.dp(c, 44), 1f));
+        header.addView(seg, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
+        header.addView(Ui.spacer(c));
         for (View extra : extras) {
             if (extra == null) continue;
             LayoutParams elp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44));
@@ -41,7 +42,7 @@ final class SectionPanel extends LinearLayout {
         }
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         LayoutParams blp = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
-        blp.topMargin = Ui.dp(c, Ui.SPACE_S);
+        blp.topMargin = Ui.dp(c, Ui.SPACE_M);
         addView(body, blp);
         show(0);
     }

@@ -11,6 +11,8 @@ import android.view.ViewGroup;
 final class DeckGrid extends ViewGroup {
     /** The smallest cell. A phone in landscape fits 5 columns, a tablet more. */
     static final int MIN_CELL_DP = 104;
+    /** The space between tiles: 12 dp, so groups of tiles read as groups. */
+    static final int GAP_DP = Ui.SPACE_M;
     private final int gap;
     private int viewport;
     private int[][] at = new int[0][];
@@ -18,7 +20,7 @@ final class DeckGrid extends ViewGroup {
 
     DeckGrid(Context c) {
         super(c);
-        gap = Ui.dp(c, Ui.SPACE_S);
+        gap = Ui.dp(c, GAP_DP);
     }
 
     /** The height of the visible area, so three rows fill a landscape phone without scrolling. */

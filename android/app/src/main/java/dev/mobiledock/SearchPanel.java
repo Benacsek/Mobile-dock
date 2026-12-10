@@ -87,8 +87,10 @@ final class SearchPanel extends LinearLayout {
         setOrientation(VERTICAL);
 
         // Search and Type are two modes of one page. Each shows only the controls it uses.
-        LinearLayout header = Ui.pageHeader(c, "Search");
-        mode = Kit.segmented(c, new String[] {"Search", "Type"}, 0, new Kit.OnPick() {
+        // No title: the rail already says Search, so the switch leads the page as on Touch and PC.
+        LinearLayout header = Ui.row(c);
+        header.setMinimumHeight(Ui.dp(c, 44));
+        mode = Kit.compactSegmented(c, new String[] {"Search", "Type"}, 0, new Kit.OnPick() {
             @Override
             public void picked(int index) {
                 setLive(index == 1);
@@ -102,9 +104,7 @@ final class SearchPanel extends LinearLayout {
             }
         });
         mode.setContentDescription("Search or type on the PC");
-        LayoutParams mlp = new LayoutParams(0, Ui.dp(c, 44), 1f);
-        mlp.leftMargin = Ui.dp(c, 16);
-        header.addView(mode, mlp);
+        header.addView(mode, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         top = Ui.row(c);
@@ -138,9 +138,10 @@ final class SearchPanel extends LinearLayout {
             }
         });
         top.addView(field, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        // Search in Search mode. Send in Type mode: Enter on the PC, which sends a chat message.
+        // Send, in Type mode only: Enter on the PC, which sends a chat message.
         // It sits beside the box at the top, so the phone keyboard never covers it.
-        go = Ui.accentButton(c, "Search");
+        // Search mode has no button: the keyboard's Go key searches, as in Safari.
+        go = Ui.accentButton(c, "Send");
         go.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -234,7 +235,7 @@ final class SearchPanel extends LinearLayout {
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setClickable(true);
         Kit.springy(chip);
-        chip.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 14), 0);
+        chip.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0);
         chip.setContentDescription(name);
         // Every icon sits in the same gray tile, so site icons, line icons and letters look alike.
         FrameLayout box = new FrameLayout(c);
@@ -287,6 +288,9 @@ final class SearchPanel extends LinearLayout {
             TextView label = (TextView) ((LinearLayout) v).getChildAt(1);
             label.setTypeface(on ? Ui.semibold() : Ui.regular());
             label.setTextColor(on ? Ui.ACCENT : Ui.TEXT);
+            // Only the chosen engine shows its name, so every engine fits on one line without scrolling.
+            label.setVisibility(on ? VISIBLE : GONE);
+            v.setPadding(v.getPaddingLeft(), 0, Ui.dp(getContext(), on ? 14 : 6), 0);
         }
     }
 
@@ -366,7 +370,7 @@ final class SearchPanel extends LinearLayout {
 
     /**
      * Type mode: what you write appears on the PC at once. The box fills the page with Send beside it,
-     * and the presets and Recent hide. The keyboard's return key starts a new line. Search mode is the box, Search, the presets and Recent.
+     * and the presets and Recent hide. The keyboard's return key starts a new line. Search mode is the box, the presets and Recent.
      */
     void setLive(boolean on) {
         live = on;
@@ -392,7 +396,7 @@ final class SearchPanel extends LinearLayout {
         }
         top.setLayoutParams(tlp);
         top.setGravity(on ? Gravity.TOP : Gravity.CENTER_VERTICAL);  // Send stays at the top of the tall box
-        go.setText(on ? "Send" : "Search");
+        go.setVisibility(on ? VISIBLE : GONE);
         chipScroll.setVisibility(on ? GONE : VISIBLE);
         headRow.setVisibility(on ? GONE : VISIBLE);
         recentScroll.setVisibility(on ? GONE : VISIBLE);

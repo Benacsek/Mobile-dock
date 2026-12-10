@@ -74,8 +74,7 @@ final class MediaPanel extends LinearLayout {
         });
         back.setVisibility(GONE);  // the sidebar is the way back now
         top.addView(back);
-        TextView heading = Ui.strong(c, "Now Playing", Ui.TYPE_BODY, Ui.TEXT);
-        top.addView(heading);
+        // No "Now Playing" label: the cover and the title already say it. Only the player's name stays.
         source = Ui.strong(c, "", Ui.TYPE_LABEL, Ui.ACCENT);
         // One line, cut with "…", so a long app name never pushes the arrow off the screen.
         source.setSingleLine(true);
@@ -103,16 +102,18 @@ final class MediaPanel extends LinearLayout {
         album = centered(c, "", 13, Ui.MUTED);
         left.addView(album, Ui.fillWidth(c, 0));
 
-        // Fixed, compact sizes: 38 + 42 + 54 + 42 + 38 dp plus gaps fits next to the cover.
-        // -5 and +5 move the video or song. The arrows still skip whole tracks, which Spotify needs.
+        // Three buttons, as in Apple Music. A tap on an arrow skips the track, which Spotify needs.
+        // A long press moves the video or song 5 seconds back or forward instead.
         LinearLayout transport = Ui.row(c);
         transport.setGravity(Gravity.CENTER);
-        transport.addView(jump(c, Icon.Kind.BACK5, -5));
-        transport.addView(control(c, Icon.Kind.PREV, 42, "media", "prev", false));
-        play = control(c, Icon.Kind.PLAY, 54, "media", "play_pause", true);
+        ImageView prev = control(c, Icon.Kind.PREV, 48, "media", "prev", false);
+        jumpOnHold(prev, -5);
+        transport.addView(prev);
+        play = control(c, Icon.Kind.PLAY, 60, "media", "play_pause", true);
         transport.addView(play);
-        transport.addView(control(c, Icon.Kind.NEXT, 42, "media", "next", false));
-        transport.addView(jump(c, Icon.Kind.FORWARD5, 5));
+        ImageView next = control(c, Icon.Kind.NEXT, 48, "media", "next", false);
+        jumpOnHold(next, 5);
+        transport.addView(next);
         left.addView(transport, Ui.fillWidth(c, 6));
 
         LinearLayout progress = Ui.row(c);
@@ -202,7 +203,7 @@ final class MediaPanel extends LinearLayout {
                 ? Ui.iconButton(c, kind, size, 0x00000000, Ui.SELECTED, Ui.TEXT)  // Apple Music: plain glyphs
                 : Ui.iconButton(c, kind, size, 0x00000000, Ui.SELECTED, Ui.TEXT);
         LayoutParams lp = (LayoutParams) b.getLayoutParams();
-        int m = Ui.dp(c, primary ? 6 : 2);
+        int m = Ui.dp(c, primary ? 16 : 4);
         lp.setMargins(m, 0, m, 0);
         b.setOnClickListener(new OnClickListener() {
             @Override
@@ -213,22 +214,20 @@ final class MediaPanel extends LinearLayout {
         return b;
     }
 
-    /** -5 or +5 seconds. Works with the player in the background, on any monitor. */
-    private ImageView jump(Context c, Icon.Kind kind, final int seconds) {
-        ImageView b = Ui.iconButton(c, kind, 38, 0x00000000, Ui.SELECTED, Ui.TEXT);
-        LayoutParams lp = (LayoutParams) b.getLayoutParams();
-        int m = Ui.dp(c, 2);
-        lp.setMargins(m, 0, m, 0);
-        b.setOnClickListener(new OnClickListener() {
+    /** A long press moves -5 or +5 seconds. Works with the player in the background, on any monitor. */
+    private void jumpOnHold(ImageView b, final int seconds) {
+        b.setContentDescription(b.getContentDescription() + ". Hold to go " + (seconds < 0 ? "back" : "forward")
+                + " 5 seconds");
+        b.setOnLongClickListener(new OnLongClickListener() {
             @Override
-            public void onClick(View v) {
+            public boolean onLongClick(View v) {
                 send("media.jump", DockClient.args("seconds", seconds));
+                return true;
             }
         });
-        return b;
     }
 
-    /** On means the accent color, the same as the sound button next to it. No circle behind it. */
+    /** On means the accent color. No circle behind it. */
     private void mark(ImageView b, boolean on) {
         ((Icon) b.getDrawable()).setColor(on ? Ui.ACCENT : Ui.TEXT);
     }

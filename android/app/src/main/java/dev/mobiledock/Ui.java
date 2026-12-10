@@ -239,17 +239,6 @@ final class Ui {
     }
 
     /**
-     * The row at the top of a page: the title on the left, at the same place on every page.
-     * Buttons or a switch can follow it. The row has no margins, so the title never moves.
-     */
-    static LinearLayout pageHeader(Context c, String s) {
-        LinearLayout row = row(c);
-        row.setMinimumHeight(dp(c, 44));
-        row.addView(title(c, s));
-        return row;
-    }
-
-    /**
      * A cell in a row of equal cells: an 8 dp gap between cells and none at the outer edges,
      * so the row lines up with the cards above and below it. Every row of a grid uses the same pattern,
      * so the columns line up too.

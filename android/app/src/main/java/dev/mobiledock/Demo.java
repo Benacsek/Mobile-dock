@@ -45,21 +45,21 @@ final class Demo {
             for (int i = 0; i < names.length; i++) apps.put(new JSONObject().put("id", "demo" + i).put("name", names[i]));
             r.put("apps", apps);
         } else if ("deck.get".equals(cmd)) {
+            // Page 1 is calm, like the PC's first deck: Now Playing and four apps.
             JSONArray tiles = new JSONArray()
                     .put(t("media", "media", "now", "3x2"))
                     .put(t("app", "app", "demo0", "1x1").put("name", "Spotify"))
                     .put(t("app", "app", "demo5", "1x1").put("name", "Discord"))
-                    .put(t("stat", "stat", "cpu", "1x1"))
-                    .put(t("keys", "label", "Undo", "1x1").put("keys", "Ctrl+Z"))
-                    .put(new JSONObject().put("type", "context").put("size", "row"));
+                    .put(t("app", "app", "demo6", "1x1").put("name", "Figma"))
+                    .put(t("app", "app", "demo1", "1x1").put("name", "Minecraft Launcher"));
             JSONArray second = new JSONArray()
                     .put(t("volume", "target", "pc", "2x1"))
                     .put(t("stat", "stat", "gpu", "2x2"))
-                    .put(t("action", "action", "lock", "2x2"))
-                    .put(t("app", "app", "demo6", "2x1").put("name", "Figma"))
-                    .put(t("link", "page", "touchpad", "1x1"));
-            for (int i = 1; i < 5; i++) second.put(t("app", "app", "demo" + i, "1x1").put("name", new String[] {"",
-                "Minecraft Launcher", "CurseForge", "Teamfight Tactics", "Prime Video"}[i]));
+                    .put(t("stat", "stat", "cpu", "1x1"))
+                    .put(t("action", "action", "lock", "1x1"))
+                    .put(t("keys", "label", "Undo", "1x1").put("keys", "Ctrl+Z"))
+                    .put(t("link", "page", "touchpad", "1x1"))
+                    .put(new JSONObject().put("type", "context").put("size", "row"));
             r.put("deck", new JSONObject().put("pages", new JSONArray().put(new JSONObject().put("tiles", tiles))
                     .put(new JSONObject().put("tiles", second))));
         } else if ("apps.icon".equals(cmd)) {

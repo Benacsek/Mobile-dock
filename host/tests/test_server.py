@@ -507,8 +507,11 @@ def test_deck_starts_from_pinned_apps(server):
     tiles = deck["pages"][0]["tiles"]
     assert tiles[0] == {"type": "media", "media": "now", "size": "3x2"}
     assert {"type": "app", "app": "code.desktop", "name": "Code", "size": "1x1"} in tiles
-    assert {"type": "context", "size": "row"} in tiles
-    assert any(t["type"] == "volume" for t in deck["pages"][1]["tiles"])
+    # Page 1 stays calm: Now Playing has its own buttons, and the app shortcuts wait on page 2.
+    assert {t["type"] for t in tiles} == {"media", "app"}
+    second = deck["pages"][1]["tiles"]
+    assert any(t["type"] == "volume" for t in second)
+    assert {"type": "context", "size": "row"} in second
 
 
 def test_deck_from_phone_runs_only_keys():

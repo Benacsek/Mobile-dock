@@ -4,6 +4,17 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.13.0
+
+- A calmer, simpler phone app. Each page leads with one thing and keeps the rest quiet.
+- Search: no title and no Search button. Press Go on the keyboard to search. The presets show as icons in one row, and the chosen one shows its name. Type still has Send.
+- Touch, PC and Search switch pages with a smaller switch at the top left.
+- Home: more space between tiles and a plain Edit button. Now Playing, volume and stats tiles are flat cards. Only keys you press keep the keycap look.
+- New Home decks start with Now Playing and 4 apps on page 1. Volume, CPU, Lock, Screen off and the app shortcuts move to page 2. Your current Home stays as it is.
+- Playing: previous, play and next only. Hold previous or next to move 5 seconds back or forward. The Now Playing label is gone.
+- Stats: tap a card for its details. The graphs get the room.
+- Sound: speaker icons are gray, and orange when muted.
+
 ## 2.12.0
 
 - Resize every tile on Home: small, wide or large. Tap Edit, then a tile, to pick its size.

@@ -2,6 +2,7 @@ package dev.mobiledock;
 
 import android.content.Context;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -33,7 +34,7 @@ final class StatsPanel extends LinearLayout {
         }
     };
 
-    /** Title, big value, detail line and a graph. */
+    /** Title, big value and a graph. A tap shows or hides the detail line, so the graphs lead. */
     private static final class Card extends LinearLayout {
         final TextView value, detail;
         final GraphView graph;
@@ -57,7 +58,16 @@ final class StatsPanel extends LinearLayout {
             detail = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
             detail.setMaxLines(2);  // "Up 176 KB/s" or "Write 1.2 MB/s" wraps instead of ending in "…"
             detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            detail.setVisibility(GONE);
             addView(detail);
+            setClickable(true);
+            setContentDescription(title + ". Tap for details");
+            setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    detail.setVisibility(detail.getVisibility() == VISIBLE ? GONE : VISIBLE);
+                }
+            });
             this.graph = graph;
             LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
             lp.topMargin = Ui.dp(c, 6);

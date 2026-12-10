@@ -32,7 +32,7 @@ final class VolumeRow extends LinearLayout {
         this.sink = sink;
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        mute = Ui.iconButton(c, Icon.Kind.VOL_UP, 40, 0x00000000, Ui.SELECTED, Ui.ACCENT);
+        mute = Ui.iconButton(c, Icon.Kind.VOL_UP, 40, 0x00000000, Ui.SELECTED, Ui.MUTED);
         mute.setContentDescription("Mute " + (name == null ? "the PC" : name));
         mute.setOnClickListener(new OnClickListener() {
             @Override
@@ -90,6 +90,7 @@ final class VolumeRow extends LinearLayout {
 
     private void showMuted(boolean on) {
         muted = on;
-        mute.setImageDrawable(new Icon(on ? Icon.Kind.MUTE : Icon.Kind.VOL_UP, on ? Ui.SIGNAL : Ui.ACCENT));
+        // Gray while sound plays, orange when muted: color only for the state you need to notice.
+        mute.setImageDrawable(new Icon(on ? Icon.Kind.MUTE : Icon.Kind.VOL_UP, on ? Ui.SIGNAL : Ui.MUTED));
     }
 }

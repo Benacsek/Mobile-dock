@@ -129,25 +129,20 @@ def validate(deck: dict) -> dict:
 
 
 def default(pinned: list[dict]) -> dict:
-    """The first deck. Page 1: Now Playing, the first pinned apps, media buttons and the shortcuts
-    for the app in front. Page 2: volume, CPU, Lock and Screen off, then the other pinned apps,
-    so nothing pinned is lost."""
+    """The first deck. Page 1 is calm: Now Playing, which has its own previous, play and next,
+    and the first 4 pinned apps. Page 2: volume, CPU, Lock and Screen off, the shortcuts for the app
+    in front, then the other pinned apps, so nothing pinned is lost."""
     first = [{"type": "media", "media": "now", "size": "3x2"}]
-    first += [_app(a) for a in pinned[:3]]
-    first += [
-        {"type": "media", "media": "play_pause", "size": "1x1"},
-        {"type": "media", "media": "next", "size": "1x1"},
-        {"type": "media", "media": "mute", "size": "1x1"},
-        {"type": "context", "size": "row"},
-    ]
+    first += [_app(a) for a in pinned[:4]]
     pages = [{"tiles": first}]
     second = [
         {"type": "volume", "target": "pc", "name": "", "size": "2x1"},
         {"type": "stat", "stat": "cpu", "size": "1x1"},
         {"type": "action", "action": "lock", "size": "1x1"},
         {"type": "action", "action": "display_off", "size": "1x1"},
+        {"type": "context", "size": "row"},
     ]
-    rest = [_app(a) for a in pinned[3:]]
+    rest = [_app(a) for a in pinned[4:]]
     pages.append({"tiles": second + rest[:MAX_TILES - len(second)]})
     rest = rest[MAX_TILES - len(second):]
     while rest and len(pages) < MAX_PAGES:
