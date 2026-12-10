@@ -9,7 +9,7 @@ The notes under the newest version show once in both apps after they update.
 - Fewer sections: the side column has Home, Search, Playing, Touch, PC and Settings.
 - Touch holds Touchpad, Functions, Shortcuts and Sign. PC holds Controls, Capture and Stats. Switch between them at the top.
 - Each section opens on the page you left it on.
-- On phones the name of each section sits under its icon.
+- On most phones the name of each section sits under its icon.
 
 ## 2.8.0
 
