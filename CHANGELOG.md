@@ -4,6 +4,12 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.10.0
+
+- A new look: teal is the color for actions and selection in both apps. If you had Blue, you now have Teal. Pick Blue again in Settings, Display.
+- Tiles look like keycaps: a light top edge and a darker side. They sink when you press them.
+- A new logo, four keycaps with one teal, on the phone, the PC tray and the PC app's file.
+
 ## 2.9.0
 
 - Fewer sections: the side column has Home, Search, Playing, Touch, PC and Settings.

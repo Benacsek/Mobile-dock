@@ -28,6 +28,8 @@ final class Ui {
     static int DANGER, GREEN;
     /** Floating glass for navigation: tint, bright rim and shadow. Content never uses it. */
     static int GLASS, GLASS_RIM, SELECTED;
+    /** Keycap edges: a light line along the top of a tile and its darker side along the bottom. */
+    static int KEY_TOP, KEY_EDGE;
     static boolean DARK = true;
     /** Set from the Appearance page. Everything reads it when it is built. ACCENT is for text and icons. */
     static int ACCENT;
@@ -49,14 +51,15 @@ final class Ui {
     static final int PLAIN = 0;
 
     /**
-     * Apple's system colors, light then dark, adjusted for contrast: each one reaches 4.5 to 1 as text on
-     * every card and button fill of its mode, the WCAG AA level for normal text.
+     * The accent colors, light then dark, adjusted for contrast: each one reaches 4.5 to 1 as text on
+     * every card and button fill of its mode, the WCAG AA level for normal text. Teal is the app's own
+     * color and the default. Blue sits last so saved choices of the other colors keep their index.
      */
     static final int[][] ACCENTS = {
-        {0xFF0069C4, 0xFF0D96FF}, {0xFF1F7836, 0xFF30D158}, {0xFF5A4EF5, 0xFF7C8AFF}, {0xFFA74F00, 0xFFFF9230},
-        {0xFFD30028, 0xFFFF5677},
+        {0xFF00756A, 0xFF2DD4BF}, {0xFF1F7836, 0xFF30D158}, {0xFF5A4EF5, 0xFF7C8AFF}, {0xFFA74F00, 0xFFFF9230},
+        {0xFFD30028, 0xFFFF5677}, {0xFF0069C4, 0xFF0D96FF},
     };
-    static final String[] ACCENT_NAMES = {"Blue", "Green", "Indigo", "Orange", "Pink"};
+    static final String[] ACCENT_NAMES = {"Teal", "Green", "Indigo", "Orange", "Pink", "Blue"};
     static final float[] TILE_SCALES = {0.85f, 1f, 1.2f};
     static final String[] TILE_SCALE_NAMES = {"Small", "Normal", "Large"};
     static final String PREF_THEME = "theme";  // 0 automatic, 1 light, 2 dark
@@ -106,11 +109,13 @@ final class Ui {
             LINE = 0xFF38383A; TEXT = 0xFFFFFFFF; MUTED = 0xFF98989F; FAINT = 0xFF636366;
             SIGNAL = 0xFFFF9230; DANGER = 0xFFFF595C; GREEN = 0xFF30D158;
             GLASS = 0xD82C2C30; GLASS_RIM = 0x24FFFFFF; SELECTED = 0x22FFFFFF;
+            KEY_TOP = 0xFF48484A; KEY_EDGE = 0xFF0E0E10;
         } else {
             BG = 0xFFF2F2F7; SURFACE = 0xFFFFFFFF; SURFACE_HI = 0xFFE9E9EE; PRESSED = 0xFFD1D1D6;
             LINE = 0xFFC6C6C8; TEXT = 0xFF000000; MUTED = 0xFF68686C; FAINT = 0xFFAEAEB2;
             SIGNAL = 0xFFA74F00; DANGER = 0xFFD40004; GREEN = 0xFF34C759;
             GLASS = 0xD8FAFAFC; GLASS_RIM = 0x99FFFFFF; SELECTED = 0x16000000;
+            KEY_TOP = 0xFFFFFFFF; KEY_EDGE = 0xFFC7C7CC;
         }
         int a = Math.max(0, Math.min(ACCENTS.length - 1, p.getInt("accent", 0)));
         ACCENT = ACCENTS[a][DARK ? 1 : 0];
@@ -372,9 +377,31 @@ final class Ui {
         return b;
     }
 
-    /** The one tile material: a card-colored rounded rectangle that darkens while pressed. */
+    /**
+     * The one tile material, a keycap: a card-colored face with a light top edge and a darker side below.
+     * Pressed, the face darkens and sinks 1 dp, so the dark edge shows at the top instead.
+     */
     static Drawable tileBackground(Context c) {
-        return pressable(c, SURFACE, PRESSED, RADIUS_M);
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[] {android.R.attr.state_pressed}, keycap(c, PRESSED, true));
+        s.addState(new int[] {android.R.attr.state_selected}, keycap(c, FILL, false));
+        s.addState(new int[] {}, keycap(c, SURFACE, false));
+        return s;
+    }
+
+    /** One keycap face. Tiles that show values, such as volume and stats, use it without the pressed state. */
+    static Drawable keycap(Context c, int face, boolean down) {
+        android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new Drawable[] {
+            rounded(c, KEY_EDGE, RADIUS_M), rounded(c, down ? KEY_EDGE : KEY_TOP, RADIUS_M), rounded(c, face, RADIUS_M),
+        });
+        int one = dp(c, 1), two = dp(c, 2);
+        if (down) {
+            l.setLayerInset(2, 0, two, 0, one);
+        } else {
+            l.setLayerInset(1, 0, 0, 0, two);
+            l.setLayerInset(2, 0, one, 0, two);
+        }
+        return l;
     }
 
     /**

@@ -130,16 +130,41 @@ def signal_running(pair: bool = False, wait: float = 5.0) -> bool:
         time.sleep(0.2)
 
 
-def make_icon(path: Path) -> Path:
-    """The dock logo, four tiles, as an .ico file. Drawn with Pillow so no picture is shipped."""
+# The logo: four keycaps in a 2 by 2 grid, three gray and one teal, on a 64 unit square. Each entry is
+# x, y, face color, edge color. The phone launcher icon, the tray icon, the exe icon and the window mark
+# all draw from this list, so they always match.
+LOGO_TILES = ((5, 5, "#8E8E93", "#5C5C61"), (35, 5, "#8E8E93", "#5C5C61"), (5, 35, "#8E8E93", "#5C5C61"),
+              (35, 35, "#2DD4BF", "#14907F"))
+LOGO_TILE, LOGO_RADIUS, LOGO_EDGE = 24, 6, 3
+
+
+def draw_logo(size: int, back: str | None = None):
+    """The logo as a size by size Pillow image. With back, it sits on a rounded square of that color."""
     from PIL import Image, ImageDraw
 
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    big = size * 4  # drawn large, then scaled down, for smooth corners
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    for x, y, color in ((4, 4, "#4C8DF6"), (34, 4, "#4C8DF6"), (4, 34, "#4C8DF6"), (34, 34, "#F2B33D")):
-        draw.rectangle((x, y, x + 25, y + 25), fill=color)
+    unit = big / 64
+    inset = 0.0
+    if back:
+        draw.rounded_rectangle((0, 0, big - 1, big - 1), radius=14 * unit, fill=back)
+        inset = 0.18  # the tiles shrink toward the middle so the square shows around them
+    scale = unit * (1 - 2 * inset)
+    shift = big * inset
+    for x, y, face, edge in LOGO_TILES:
+        x0, y0 = shift + x * scale, shift + y * scale
+        x1, y1 = x0 + LOGO_TILE * scale, y0 + LOGO_TILE * scale
+        draw.rounded_rectangle((x0, y0, x1, y1), radius=LOGO_RADIUS * scale, fill=edge)
+        draw.rounded_rectangle((x0, y0, x1, y1 - LOGO_EDGE * scale), radius=LOGO_RADIUS * scale, fill=face)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def make_icon(path: Path) -> Path:
+    """The logo as an .ico file, for the tray and the exe. Drawn with Pillow so no picture is shipped."""
+    img = draw_logo(256)
     path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    img.save(path, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
     return path
 
 

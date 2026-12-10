@@ -12,6 +12,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from .server import DockServer
+from .tray import LOGO_EDGE, LOGO_RADIUS, LOGO_TILE, LOGO_TILES
 from .usb import enable_usb
 
 AUTOSTART_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -68,20 +69,19 @@ def _autostart_set(enabled: bool) -> None:
 # for buttons and fields, LINE a hairline. use_palette sets them before any widget is built.
 # ACCENT fills buttons under white text. LINK is the accent for text and focus rings. Every text color
 # reaches 4.5 to 1 on BG, SURFACE and SURFACE_HI, the WCAG AA level. FAINT is only for disabled things.
-# MARK is the orange tile of the logo, which is not text and keeps Apple's brighter orange.
 PALETTES = {
     "dark": dict(BG="#1C1C1E", SURFACE="#2C2C2E", SURFACE_HI="#3A3A3C", LINE="#48484A", TEXT="#FFFFFF",
-                 MUTED="#A3A3A9", FAINT="#636366", ACCENT="#0074CE", ACCENT_HOVER="#0B7FDA", ACCENT_PRESS="#005FA8",
+                 MUTED="#A3A3A9", FAINT="#636366", ACCENT="#007A6E", ACCENT_HOVER="#007D71", ACCENT_PRESS="#006A60",
                  ON_ACCENT="#FFFFFF", SIGNAL="#FF9230", SIGNAL_BG="#3A2A1A", HOVER="#444446", PRESS="#505052",
-                 GREEN="#30D158", SIDEBAR="#252527", SELECTED="#3A3A3C", DANGER="#FF7A7C", LINK="#3BAAFF", MARK="#FF9230"),
+                 GREEN="#30D158", SIDEBAR="#252527", SELECTED="#3A3A3C", DANGER="#FF7A7C", LINK="#2DD4BF"),
     "light": dict(BG="#F2F2F7", SURFACE="#FFFFFF", SURFACE_HI="#E9E9EE", LINE="#D1D1D6", TEXT="#000000",
-                  MUTED="#68686C", FAINT="#AEAEB2", ACCENT="#0069C4", ACCENT_HOVER="#0A74D1", ACCENT_PRESS="#00579F",
+                  MUTED="#68686C", FAINT="#AEAEB2", ACCENT="#00756A", ACCENT_HOVER="#006A60", ACCENT_PRESS="#005E55",
                   ON_ACCENT="#FFFFFF", SIGNAL="#A74F00", SIGNAL_BG="#FFF1E3", HOVER="#DEDEE3", PRESS="#D1D1D6",
-                  GREEN="#34C759", SIDEBAR="#E8E8ED", SELECTED="#D9D9DE", DANGER="#D40004", LINK="#0069C4", MARK="#FF8D28"),
+                  GREEN="#34C759", SIDEBAR="#E8E8ED", SELECTED="#D9D9DE", DANGER="#D40004", LINK="#00756A"),
 }
 THEME_NAMES = ("Automatic", "Light", "Dark")
 BG = SURFACE = SURFACE_HI = LINE = TEXT = MUTED = FAINT = ACCENT = ACCENT_HOVER = ACCENT_PRESS = ""
-ON_ACCENT = SIGNAL = SIGNAL_BG = HOVER = PRESS = GREEN = SIDEBAR = SELECTED = DANGER = LINK = MARK = ""
+ON_ACCENT = SIGNAL = SIGNAL_BG = HOVER = PRESS = GREEN = SIDEBAR = SELECTED = DANGER = LINK = ""
 DARK = True
 
 
@@ -471,8 +471,11 @@ class App:
         brand = tk.Frame(side, background=SIDEBAR)
         brand.pack(fill="x", padx=6)
         mark = tk.Canvas(brand, width=26, height=26, background=SIDEBAR, highlightthickness=0)
-        for x, y, color in ((1, 1, ACCENT), (14, 1, ACCENT), (1, 14, ACCENT), (14, 14, MARK)):
-            rounded(mark, x, y, x + 11, y + 11, 3, fill=color, outline="")  # four dock tiles
+        k = 26 / 64  # the logo's 64 unit grid at 26 pixels
+        for x, y, face, edge in LOGO_TILES:  # four keycaps, as in the app icon
+            x0, y0, x1, y1 = x * k, y * k, (x + LOGO_TILE) * k, (y + LOGO_TILE) * k
+            rounded(mark, x0, y0, x1, y1, LOGO_RADIUS * k, fill=edge, outline="")
+            rounded(mark, x0, y0, x1, y1 - LOGO_EDGE * k, LOGO_RADIUS * k, fill=face, outline="")
         mark.pack(side="left")
         tk.Label(brand, text="Mobile Dock", background=SIDEBAR, foreground=TEXT, font=f["strong"]).pack(
             side="left", padx=(10, 0))

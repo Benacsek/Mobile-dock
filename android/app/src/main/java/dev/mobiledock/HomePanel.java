@@ -684,7 +684,7 @@ final class HomePanel extends LinearLayout {
         Context c = getContext();
         LinearLayout v = Ui.column(c);
         v.setGravity(Gravity.CENTER_VERTICAL);
-        v.setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_M));
+        v.setBackground(Ui.keycap(c, Ui.SURFACE, false));
         v.setPadding(Ui.dp(c, Ui.SPACE_M), Ui.dp(c, Ui.SPACE_S), Ui.dp(c, Ui.SPACE_XS), Ui.dp(c, Ui.SPACE_S));
         boolean pc = "pc".equals(target);
         TextView label = Ui.strong(c, pc ? "PC volume" : name, Ui.TYPE_LABEL, Ui.TEXT);
@@ -715,7 +715,7 @@ final class HomePanel extends LinearLayout {
         Context c = getContext();
         int k = Math.max(0, indexOf(STATS, stat));
         LinearLayout v = Ui.column(c);
-        v.setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_M));
+        v.setBackground(Ui.keycap(c, Ui.SURFACE, false));
         int p = Ui.dp(c, Ui.SPACE_M);
         v.setPadding(p, p, p, p);
         v.setGravity(wide ? Gravity.TOP : Gravity.CENTER);

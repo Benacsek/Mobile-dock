@@ -28,7 +28,7 @@ Debug builds from the Actions tab are signed with a different key on every run. 
 
 ## Use
 
-On a phone, a slim floating column on the left holds Fullscreen, then 5 sections: Home, Search, Playing, Touch and PC, then Settings (the gear, at the bottom). Their names sit under the icons when the column has room for them. On a short phone they hide, and a long press on an icon shows its name. The gear shows an orange dot while the PC is not connected. Your PC's name and connection sit at the top of Settings, with the reason and what to check when it is not connected. On a tablet (600 dp or more on the short side), a sidebar lists the 5 sections by name, with your PC, Fullscreen and Settings at the top. The look follows Apple's design guidelines, in light or dark.
+On a phone, a slim floating column on the left holds Fullscreen, then 5 sections: Home, Search, Playing, Touch and PC, then Settings (the gear, at the bottom). Their names sit under the icons when the column has room for them. On a short phone they hide, and a long press on an icon shows its name. The gear shows an orange dot while the PC is not connected. Your PC's name and connection sit at the top of Settings, with the reason and what to check when it is not connected. On a tablet (600 dp or more on the short side), a sidebar lists the 5 sections by name, with your PC, Fullscreen and Settings at the top. Teal marks actions and selection, and every tile is a keycap that sinks when you press it, in light or dark.
 
 App icons all get the same rounded-square shape. Names can use two lines.
 
@@ -46,7 +46,7 @@ App icons all get the same rounded-square shape. Names can use two lines.
   - Sign: draw with your finger. Send to PC puts a PNG with a clear background on the clipboard. Paste it with Ctrl+V.
 - Stats (in PC): CPU, GPU, memory, network and disk graphs for the last minute, plus the busiest apps. Temperatures and fan speeds show when the PC can read them.
 - Settings: the PC, Start with the PC and Disconnect at the top, then a short list of four groups. Disconnect asks first. Each group opens its own page, and Back or Settings at the top returns to the list.
-  - Display: Appearance (Automatic, Light or Dark), accent color, app icon size and app labels. With labels off, Home shows app icons without names, a little bigger.
+  - Display: Appearance (Automatic, Light or Dark), accent color (Teal, Green, Indigo, Orange, Pink or Blue), app icon size and app labels. With labels off, Home shows app icons without names, a little bigger.
   - Idle screen: its color, its tiles, when it shows, and Preview.
   - Buttons and feedback: tap vibration and the volume buttons switch.
   - Updates: the phone and PC versions, the PC's update status, Check now and Copy diagnostics.
