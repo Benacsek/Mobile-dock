@@ -278,6 +278,11 @@ final class HomePanel extends LinearLayout {
         return t == null ? new JSONArray() : t;
     }
 
+    /** Demo mode only: opens another page, for the CI pictures. */
+    void demoPage(int to) {
+        showPage(to, 1);
+    }
+
     private void showPage(int to, int direction) {
         if (to < 0 || to >= pages.length() || to == page) return;
         page = to;
@@ -344,6 +349,8 @@ final class HomePanel extends LinearLayout {
     }
 
     private static int[] span(String size) {
+        if ("3x2".equals(size)) return new int[] {3, 2};
+        if ("3x1".equals(size)) return new int[] {3, 1};
         if ("2x2".equals(size)) return new int[] {2, 2};
         if ("2x1".equals(size)) return new int[] {2, 1};
         if ("row".equals(size)) return new int[] {Rules.ROW, 1};
@@ -353,6 +360,27 @@ final class HomePanel extends LinearLayout {
     // Tiles -------------------------------------------------------------------
 
     private View build(final JSONObject t) {
+        View v = buildTile(t);
+        if ("2x2".equals(t.optString("size"))) grow(v);
+        return v;
+    }
+
+    /** A large tile of the icon and name kind gets a bigger icon and name, so it reads from further away. */
+    private void grow(View v) {
+        if (!(v instanceof LinearLayout) || v.getTag() != null) return;  // Now Playing and stats lay out their own
+        LinearLayout t = (LinearLayout) v;
+        for (int i = 0; i < t.getChildCount(); i++) {
+            View child = t.getChildAt(i);
+            if (child instanceof ImageView && child.getLayoutParams() != null) {
+                child.getLayoutParams().width = Ui.dp(getContext(), 48);
+                child.getLayoutParams().height = Ui.dp(getContext(), 48);
+            } else if (child instanceof TextView && i <= 1) {
+                ((TextView) child).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.TYPE_BODY);
+            }
+        }
+    }
+
+    private View buildTile(final JSONObject t) {
         Context c = getContext();
         String type = t.optString("type");
         if ("app".equals(type)) return appTile(t);
@@ -377,11 +405,11 @@ final class HomePanel extends LinearLayout {
         }
         if ("media".equals(type)) {
             String m = t.optString("media");
-            if ("now".equals(m)) return nowTile("2x2".equals(t.optString("size")));
+            if ("now".equals(m)) return nowTile(t.optString("size"));
             return mediaButton(m);
         }
         if ("volume".equals(type)) return volumeTile(t.optString("target", "pc"), t.optString("name"));
-        if ("stat".equals(type)) return statTile(t.optString("stat"), "2x1".equals(t.optString("size")));
+        if ("stat".equals(type)) return statTile(t.optString("stat"), !"1x1".equals(t.optString("size", "1x1")));
         if ("link".equals(type)) {
             final int k = indexOf(LINKS, t.optString("page"));
             return Ui.tile(c, LINK_ICONS[Math.max(0, k)], k < 0 ? "?" : LINK_NAMES[k], new OnClickListener() {
@@ -511,7 +539,8 @@ final class HomePanel extends LinearLayout {
         v.setClickable(true);
         v.setContentDescription(name);
         Kit.springy(v);
-        final int size = Ui.dp(c, (Ui.LABELS ? 44 : 56) * Ui.TILE_SCALE);
+        boolean large = "2x2".equals(t.optString("size"));
+        final int size = Ui.dp(c, (Ui.LABELS ? 44 : 56) * Ui.TILE_SCALE * (large ? 2 : 1));
         FrameLayout box = new FrameLayout(c);
         TextView letters = Ui.strong(c, Ui.initials(name), Ui.TYPE_BODY, 0xFFFFFFFF);
         letters.setGravity(Gravity.CENTER);
@@ -589,9 +618,14 @@ final class HomePanel extends LinearLayout {
         return v;
     }
 
-    /** Now Playing: the cover, the song and a play button. A tap anywhere else opens the Playing page. */
-    private View nowTile(boolean big) {
+    /**
+     * Now Playing: the cover, the song, and previous, play and next. A tap anywhere else opens the Playing page.
+     * Wide (2x1): cover, song, buttons in one line. Large (2x2): cover with the buttons beside it and the song
+     * under them. Extra large (3x2): a big cover on the left, the song and the buttons beside it.
+     */
+    private View nowTile(String size) {
         Context c = getContext();
+        final boolean wide = "2x1".equals(size), xl = "3x2".equals(size);
         LinearLayout v = Ui.column(c);
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setBackground(Ui.tileBackground(c));
@@ -610,51 +644,55 @@ final class HomePanel extends LinearLayout {
         cover.setBackground(Ui.rounded(c, Ui.SURFACE_HI, Ui.RADIUS_S));
         if (android.os.Build.VERSION.SDK_INT >= 21) cover.setClipToOutline(true);
         LinearLayout text = Ui.column(c);
-        TextView title = Ui.strong(c, "", Ui.TYPE_BODY, Ui.TEXT);
-        title.setMaxLines(2);
+        TextView title = Ui.strong(c, "", xl ? Ui.TYPE_TITLE : Ui.TYPE_BODY, Ui.TEXT);
+        title.setMaxLines(xl ? 2 : 1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         TextView artist = Ui.text(c, "", Ui.TYPE_LABEL, Ui.MUTED);
         artist.setSingleLine(true);
         artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(title);
         text.addView(artist);
+        // Previous, play and next share the room they have, so all three fit on a small phone too.
         LinearLayout buttons = Ui.row(c);
         buttons.setGravity(Gravity.CENTER);
-        ImageView play = Ui.flatIcon(c, Icon.Kind.PLAY, 44);
-        play.setOnClickListener(click("play_pause"));
-        buttons.addView(play);
-        playButtons.add(play);
-        if (big) {
-            ImageView next = Ui.flatIcon(c, Icon.Kind.NEXT, 44);
-            next.setOnClickListener(click("next"));
-            buttons.addView(next);
+        Icon.Kind[] kinds = {Icon.Kind.PREV, Icon.Kind.PLAY, Icon.Kind.NEXT};
+        String[] actions = {"prev", "play_pause", "next"};
+        for (int i = 0; i < 3; i++) {
+            ImageView b = Ui.flatIcon(c, kinds[i], 44);
+            b.setOnClickListener(click(actions[i]));
+            buttons.addView(b, new LayoutParams(0, Ui.dp(c, 44), 1f));
+            if (i == 1) playButtons.add(b);
         }
-        LayoutParams blp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        blp.topMargin = Ui.dp(c, Ui.SPACE_S);
-        // Wide: the cover, the song, then play. Big: the cover with play and next beside it,
-        // and the song under them across the whole tile, so a title is never cut mid-word.
         LinearLayout top = Ui.row(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
         final LayoutParams clp = new LayoutParams(0, 0);
         top.addView(cover, clp);
-        LayoutParams tlp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        tlp.leftMargin = Ui.dp(c, Ui.SPACE_M);
+        LayoutParams side = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        side.leftMargin = Ui.dp(c, Ui.SPACE_M);
         v.addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        if (big) {
-            title.setMaxLines(1);
-            top.addView(buttons, tlp);
-            v.addView(text, blp);
+        if (wide) {
+            top.addView(text, side);
+            top.addView(buttons, new LayoutParams(Ui.dp(c, 132), LayoutParams.WRAP_CONTENT));
+        } else if (xl) {
+            LinearLayout right = Ui.column(c);
+            right.addView(text);
+            LayoutParams blp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            blp.topMargin = Ui.dp(c, Ui.SPACE_M);
+            right.addView(buttons, blp);
+            top.addView(right, side);
         } else {
-            top.addView(text, tlp);
-            top.addView(buttons, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+            top.addView(buttons, side);
+            LayoutParams tlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            tlp.topMargin = Ui.dp(c, Ui.SPACE_S);
+            v.addView(text, tlp);
         }
-        final boolean tall = big;
         v.addOnLayoutChangeListener(new OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View view, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                 int w = r - l - view.getPaddingLeft() - view.getPaddingRight();
                 int h = b - t - view.getPaddingTop() - view.getPaddingBottom();
-                final int side = tall ? (int) Math.min(h * 0.55f, w * 0.5f) : (int) Math.min(h, w * 0.3f);
+                final int side = wide ? (int) Math.min(h, w * 0.25f)
+                        : xl ? (int) Math.min(h, w * 0.45f) : (int) Math.min(h * 0.55f, w * 0.4f);
                 if (clp.width != side) {
                     view.post(new Runnable() {
                         @Override
@@ -721,10 +759,31 @@ final class HomePanel extends LinearLayout {
         v.setPadding(p, p, p, p);
         v.setGravity(wide ? Gravity.TOP : Gravity.CENTER);
         TextView name = Ui.strong(c, STAT_NAMES[k], Ui.TYPE_CAPTION, STAT_COLORS[k]);
-        TextView value = Ui.strong(c, "–", Ui.TYPE_TITLE, Ui.TEXT);
+        final TextView value = Ui.strong(c, "–", Ui.TYPE_TITLE, Ui.TEXT);
         value.setTypeface(Ui.bold());
+        value.setSingleLine(true);
         v.addView(name);
         v.addView(value);
+        // The value is as big as the tile allows: "100%" always fits on one line, inside the box.
+        final float full = value.getTextSize();
+        v.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                int room = r - l - view.getPaddingLeft() - view.getPaddingRight();
+                android.graphics.Paint paint = new android.graphics.Paint(value.getPaint());
+                paint.setTextSize(full);
+                float need = paint.measureText("100%");
+                final float px = need <= room ? full : full * room / need;
+                if (Math.abs(value.getTextSize() - px) > 0.5f) {
+                    view.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            value.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
+                        }
+                    });
+                }
+            }
+        });
         GraphView graph = null;
         if (wide) {
             graph = new GraphView(c, 100, STAT_COLORS[k]);
@@ -733,6 +792,7 @@ final class HomePanel extends LinearLayout {
             v.addView(graph, glp);
         }
         stats.add(new Object[] {STATS[k], value, graph});
+        v.setTag(STATS[k]);
         return v;
     }
 
@@ -1072,16 +1132,18 @@ final class HomePanel extends LinearLayout {
                 }).setNegativeButton("Cancel", null).show();
     }
 
+    /** The sizes a tile may have, as deck.sizes on the PC. Change both together. */
     private static String[] sizes(JSONObject t) {
         String type = t.optString("type");
-        if ("keys".equals(type) || "stat".equals(type)) return new String[] {"1x1", "2x1"};
-        if ("media".equals(type) && "now".equals(t.optString("media"))) return new String[] {"2x1", "2x2"};
-        if ("volume".equals(type)) return new String[] {"2x1"};
+        if ("media".equals(type) && "now".equals(t.optString("media"))) return new String[] {"2x1", "2x2", "3x2"};
+        if ("volume".equals(type)) return new String[] {"2x1", "3x1"};
         if ("context".equals(type)) return new String[] {"row"};
-        return new String[] {"1x1"};
+        return new String[] {"1x1", "2x1", "2x2"};
     }
 
     private static String sizeName(String size) {
+        if ("3x2".equals(size)) return "extra large";
+        if ("3x1".equals(size)) return "extra wide";
         return "2x2".equals(size) ? "large" : "2x1".equals(size) ? "wide" : "small";
     }
 
@@ -1153,7 +1215,7 @@ final class HomePanel extends LinearLayout {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         JSONObject t = tile(type, field, values[which]);
-                        if ("now".equals(values[which])) put(t, "size", "2x2");  // Now Playing starts large
+                        if ("now".equals(values[which])) put(t, "size", "3x2");  // Now Playing starts extra large
                         append(t);
                     }
                 }).setNegativeButton("Cancel", null).show();

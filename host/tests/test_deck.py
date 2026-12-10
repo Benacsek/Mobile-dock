@@ -27,3 +27,12 @@ def test_span_of_each_size():
     assert deck.span({"size": "2x2"}) == (2, 2)
     assert deck.span({"size": "row"}) == (deck.ROW, 1)
     assert deck.span({}) == (1, 1)
+    assert deck.span({"size": "3x2"}) == (3, 2)
+
+
+def test_every_tile_can_be_resized():
+    """All tiles but the App shortcuts row have more than one size, and each size has a span."""
+    for tile in ({"type": "app"}, {"type": "keys"}, {"type": "action"}, {"type": "media", "media": "next"},
+                 {"type": "media", "media": "now"}, {"type": "volume"}, {"type": "stat"}, {"type": "link"}):
+        assert len(deck.sizes(tile)) > 1, tile
+        assert all(size in deck.SPANS for size in deck.sizes(tile))

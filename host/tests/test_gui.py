@@ -121,7 +121,7 @@ def _check_home(app):
     app._click_home(types.SimpleNamespace(x=5, y=5))  # the first tile, Now Playing
     assert app.home_sel == 0
     app.resize_home_tile()
-    assert tiles()[0]["size"] == "2x1"
+    assert tiles()[0]["size"] == "2x1"  # 3x2 wraps around to the smallest size
     app.move_home_tile(1)
     assert tiles()[1]["media"] == "now" and app.home_sel == 1
     pages = len(app.server.get_deck()["pages"])

@@ -44,15 +44,19 @@ final class StatsPanel extends LinearLayout {
             setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_L));
             int p = Ui.dp(c, 12);
             setPadding(p, p, p, p);
+            // The title and the value share the first line, and the detail takes one line, so the graph
+            // gets the rest of the card.
             LinearLayout head = Ui.row(c);
+            head.setGravity(Gravity.CENTER_VERTICAL);
             TextView t = Ui.strong(c, title, Ui.TYPE_CAPTION, color);
-            head.addView(t);
+            head.addView(t, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
             value = Ui.text(c, "", Ui.TYPE_BODY, Ui.TEXT);
             value.setTypeface(Ui.bold());
+            value.setSingleLine(true);
+            head.addView(value);
             addView(head);
-            addView(value);  // under the title, like an iOS widget, so narrow cards never overlap
             detail = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
-            detail.setMaxLines(2);  // a long processor name or "Up 176 KB/s" wraps instead of ending in "…"
+            detail.setSingleLine(true);  // the temperature goes first, so it stays in sight
             detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
             addView(detail);
             this.graph = graph;

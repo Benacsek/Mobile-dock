@@ -46,18 +46,17 @@ final class Demo {
             r.put("apps", apps);
         } else if ("deck.get".equals(cmd)) {
             JSONArray tiles = new JSONArray()
-                    .put(t("media", "media", "now", "2x2"))
+                    .put(t("media", "media", "now", "3x2"))
                     .put(t("app", "app", "demo0", "1x1").put("name", "Spotify"))
                     .put(t("app", "app", "demo5", "1x1").put("name", "Discord"))
-                    .put(t("app", "app", "demo6", "1x1").put("name", "Figma"))
-                    .put(t("media", "media", "play_pause", "1x1"))
-                    .put(t("media", "media", "next", "1x1"))
+                    .put(t("stat", "stat", "cpu", "1x1"))
                     .put(t("keys", "label", "Undo", "1x1").put("keys", "Ctrl+Z"))
                     .put(new JSONObject().put("type", "context").put("size", "row"));
             JSONArray second = new JSONArray()
                     .put(t("volume", "target", "pc", "2x1"))
-                    .put(t("stat", "stat", "cpu", "1x1"))
-                    .put(t("action", "action", "lock", "1x1"))
+                    .put(t("stat", "stat", "gpu", "2x2"))
+                    .put(t("action", "action", "lock", "2x2"))
+                    .put(t("app", "app", "demo6", "2x1").put("name", "Figma"))
                     .put(t("link", "page", "touchpad", "1x1"));
             for (int i = 1; i < 5; i++) second.put(t("app", "app", "demo" + i, "1x1").put("name", new String[] {"",
                 "Minecraft Launcher", "CurseForge", "Teamfight Tactics", "Prime Video"}[i]));

@@ -505,7 +505,7 @@ def test_deck_starts_from_pinned_apps(server):
     assert call(channel, "apps.pin", 1, app="code.desktop")["ok"]
     deck = call(channel, "deck.get", 2)["deck"]
     tiles = deck["pages"][0]["tiles"]
-    assert tiles[0] == {"type": "media", "media": "now", "size": "2x2"}
+    assert tiles[0] == {"type": "media", "media": "now", "size": "3x2"}
     assert {"type": "app", "app": "code.desktop", "name": "Code", "size": "1x1"} in tiles
     assert {"type": "context", "size": "row"} in tiles
     assert any(t["type"] == "volume" for t in deck["pages"][1]["tiles"])

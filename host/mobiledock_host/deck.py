@@ -55,19 +55,15 @@ def _text(tile: dict, key: str, limit: int) -> str:
 
 
 def sizes(tile: dict) -> tuple[str, ...]:
-    """The sizes a tile may have."""
+    """The sizes a tile may have, as sizes() in HomePanel.java on the phone. Change both together."""
     kind = tile.get("type")
-    if kind == "keys":
-        return ("1x1", "2x1")
-    if kind == "media":
-        return ("2x1", "2x2") if tile.get("media") == "now" else ("1x1",)
+    if kind == "media" and tile.get("media") == "now":
+        return ("2x1", "2x2", "3x2")
     if kind == "volume":
-        return ("2x1",)
-    if kind == "stat":
-        return ("1x1", "2x1")
+        return ("2x1", "3x1")
     if kind == "context":
         return ("row",)
-    return ("1x1",)
+    return ("1x1", "2x1", "2x2")
 
 
 def clean_tile(tile: dict) -> dict:
@@ -136,7 +132,7 @@ def default(pinned: list[dict]) -> dict:
     """The first deck. Page 1: Now Playing, the first pinned apps, media buttons and the shortcuts
     for the app in front. Page 2: volume, CPU, Lock and Screen off, then the other pinned apps,
     so nothing pinned is lost."""
-    first = [{"type": "media", "media": "now", "size": "2x2"}]
+    first = [{"type": "media", "media": "now", "size": "3x2"}]
     first += [_app(a) for a in pinned[:3]]
     first += [
         {"type": "media", "media": "play_pause", "size": "1x1"},
@@ -161,7 +157,7 @@ def default(pinned: list[dict]) -> dict:
 
 
 ROW = 99  # a width that means the whole row, as Rules.ROW on the phone
-SPANS = {"1x1": (1, 1), "2x1": (2, 1), "2x2": (2, 2), "row": (ROW, 1)}
+SPANS = {"1x1": (1, 1), "2x1": (2, 1), "2x2": (2, 2), "3x1": (3, 1), "3x2": (3, 2), "row": (ROW, 1)}
 
 
 def span(tile: dict) -> tuple[int, int]:

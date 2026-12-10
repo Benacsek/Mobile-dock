@@ -1398,7 +1398,7 @@ class App:
                 for value, name in decks.NAMES[group].items():
                     tile = {"type": group, field: value}
                     if value == "now":
-                        tile["size"] = "2x2"  # Now Playing starts large, as on the phone
+                        tile["size"] = "3x2"  # Now Playing starts extra large, as on the phone
                     values.append((tile, name))
                 choices(values)
 

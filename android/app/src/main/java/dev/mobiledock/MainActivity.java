@@ -189,6 +189,13 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         search.setLive(intent.getBooleanExtra("search_live", false));  // CI pictures Search with Live on too
         if (intent.getBooleanExtra("search_live", false)) search.demoText("Szia!\nHogy vagy?");
         select(page);
+        if (intent.getIntExtra("home_page", 0) > 0) {  // CI pictures the second Home page too
+            home.postDelayed(new Runnable() {
+                public void run() {
+                    home.demoPage(1);
+                }
+            }, 1500);
+        }
         if (intent.getBooleanExtra("home_edit", false)) {  // CI pictures Home in Edit, once the deck has loaded
             home.postDelayed(new Runnable() {
                 public void run() {

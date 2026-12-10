@@ -222,6 +222,12 @@ jobs:
             --ez home_edit true > /dev/null
           sleep 5
           "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-home-edit.png"
+          # The second Home page, with large and extra wide tiles.
+          n=$((n + 1))
+          "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 2 --ei page 0 \
+            --ei home_page 1 > /dev/null
+          sleep 5
+          "$adb" exec-out screencap -p > "shots/$(printf %02d $n)-home-page-two.png"
           # Home with Labels under app icons off, then on again for the pictures after it.
           n=$((n + 1))
           "$adb" shell am start -W -n dev.mobiledock/.MainActivity --ez demo true --ei theme 2 --ei page 0 \
