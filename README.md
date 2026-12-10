@@ -35,11 +35,13 @@ The PC window while pairing, and its Settings in light mode:
 
 ![PC window settings in light mode](docs/screenshots/pc-window-light.png)
 
+![PC window editing Home, with one tile selected](docs/screenshots/pc-home.png)
+
 ## What you can do from the phone
 
 - Home: your own deck of tiles, up to 5 pages. Swipe sideways or tap the dots to change page. A tile can open an app with its real icon, press a shortcut such as Ctrl+Z, run a PC action such as Lock, control music, show what is playing with its cover, set the PC or an app's volume, show live CPU, GPU or memory, or jump to another page of the dock. Some tiles come in a wide or big size.
 - App shortcuts on Home: a row that follows the app in front of the PC. In Figma it shows Figma shortcuts, in Discord it shows Mute and Deafen, each with its keys under the name. The last tile names the app and opens all its shortcuts. The order comes from the pad in the PC window, so move the ones you want to the top there.
-- Edit (top right of Home): tiles wobble. Tap + to add a tile, tap a tile to change its size, move it to another page or remove it, and drag a tile to move it. Done saves Home on the PC, so every paired phone shows the same Home. Apps you add to Home are pinned on the PC too, and apps you pin on the PC show up on Home.
+- Edit (top right of Home): tiles wobble. Tap + to add a tile, tap a tile to change its size, move it to another page or remove it, and drag a tile to move it. Done saves Home on the PC, so every paired phone shows the same Home. You can also edit Home in the PC window, on its Home tab. Changes from either side show on the other at once.
 - Open Spotify or another music app and the phone switches to Now playing. You see the album art, title, artist and album, a progress bar you can drag, and buttons for play, skip, shuffle and repeat, and a slider and mute button for the PC volume. It reads Windows media controls or MPRIS on Linux, so it needs no Spotify account. When something new starts playing, such as a YouTube video, the phone follows it. When you pause it, it stays, so Play resumes the video and not your music. Tap the app name at the top, next to its arrow, to pick which player to control.
 - Search: type once on the phone. "weather tomorrow" searches Google, "yt how to cook rice" searches YouTube, "w Eiffel Tower" opens Wikipedia, "youtube" opens the site, and with Chrome or VS Code in front it searches there. Presets with their own icons decide where text goes, and you edit them on the PC.
 - Type on PC: switch the Search page from Search to Type at the top, click into a chat or document on the PC, and write on the phone with your keyboard and autocorrect. Every word appears on the PC at once and is not sent. On Windows it works both ways: text already in the PC box shows on the phone, and what you type or delete on the PC shows on the phone too. A line above the box names the PC box and says whether it syncs both ways. Games, password boxes and Linux stay one way. The box fills the page and keeps every line until you send. The return key on the phone keyboard starts a new line, even in chats where Enter would send. Tap Send, next to the box, to press Enter on the PC. Typed text stays out of Recent searches.
@@ -60,7 +62,7 @@ The PC window while pairing, and its Settings in light mode:
 - The PC app runs in the background: close its window and the phone stays connected. On Windows, open it again from the tray icon. On Linux, start it again.
 - Optional: turn on "Start with the PC". When your PC starts, or when you close and reopen the PC app, the phone turns its screen on, opens the dock and connects. It works best while the phone charges.
 
-Both apps share one look in light or dark, with teal for actions and selection. On the phone you can pick another accent color: Teal, Green, Indigo, Orange, Pink or Blue. The PC window shows the connected phone with a green dot at the top of its sidebar. The Phone tab lists how it connects and since when.
+Both apps share one look in light or dark, with teal for actions and selection. On the phone you can pick another accent color: Teal, Green, Indigo, Orange, Pink or Blue. The PC window has the same sections where they overlap: Phone, Home, Shortcuts, Search and Settings. It shows the connected phone with a green dot at the top of its sidebar. The Phone tab lists how it connects and since when. Home draws your tiles as keycaps, like the phone.
 
 ## Quick start
 

@@ -47,6 +47,7 @@ final class HomePanel extends LinearLayout {
         void launched(String appName);
     }
 
+    // The PC window shows the same tile names, in host deck.py NAMES. A rename changes both places.
     private static final String[] ACTIONS = {"lock", "sleep", "display_off", "desktop", "task_manager", "screenshot", "snip"};
     private static final String[] ACTION_NAMES = {"Lock", "Sleep", "Screen off", "Show desktop", "Task Manager",
         "Screenshot", "Snip"};

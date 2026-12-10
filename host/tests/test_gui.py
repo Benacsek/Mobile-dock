@@ -61,6 +61,9 @@ def test_window_builds(tmp_path, monkeypatch):
     state["save"]()
     assert app.server.search_presets()[-1]["icon"] == {"kind": "file"}
     assert app.server.config.data["search_icons"][app.server.search_presets()[-1]["id"]]
+    _check_home(app)
+    app.refresh_search()
+    assert app.search_rows.winfo_children()
     app.copy_diagnostics()
     assert "Mobile Dock host" in app.root.clipboard_get()
     app.whats_new()  # first run only remembers the version
@@ -85,6 +88,60 @@ def test_window_builds(tmp_path, monkeypatch):
     app.set_theme(0)
     app.root.update()
     _check_background(app, tray, monkeypatch)
+
+
+def _check_home(app):
+    """Edits Home from the window. The server keeps each change, so the phone gets it."""
+    import types
+
+    def tiles(page=0):
+        return app.server.get_deck()["pages"][page]["tiles"]
+
+    app.show_tab(app.TABS.index("Home"))
+    app.root.update()
+    start = len(tiles())
+    win = app.add_tile()
+    win.pick("Shortcut")
+    win.add()  # no name or keys: it says why and adds nothing
+    assert len(tiles()) == start and win.winfo_exists()
+    win.pick("PC action")
+    win.add()
+    assert tiles()[-1] == {"type": "action", "action": "lock", "size": "1x1"} and not win.winfo_exists()
+    assert app.add_home_tiles([{"type": "keys", "label": "Bad", "keys": "Ctrl+Nope"}])  # the reason it failed
+    assert len(tiles()) == start + 1
+    win = app.add_tile()
+    win.pick("App shortcuts")
+    win.add()
+    assert tiles()[-1]["type"] == "context"
+    win = app.add_tile()
+    win.pick("Volume")
+    win.destroy()
+
+    app.root.update()
+    app._click_home(types.SimpleNamespace(x=5, y=5))  # the first tile, Now Playing
+    assert app.home_sel == 0
+    app.resize_home_tile()
+    assert tiles()[0]["size"] == "2x1"
+    app.move_home_tile(1)
+    assert tiles()[1]["media"] == "now" and app.home_sel == 1
+    pages = len(app.server.get_deck()["pages"])
+    app.home_tile_to_next_page()
+    assert app.home_page == 1 and tiles(1)[-1]["media"] == "now"
+    app.remove_home_tile()
+    assert all(t.get("media") != "now" for p in range(pages) for t in tiles(p))
+    app.add_home_page()
+    assert len(app.server.get_deck()["pages"]) == pages + 1 and app.home_page == pages
+    app.remove_home_page(ask=False)
+    assert len(app.server.get_deck()["pages"]) == pages
+
+    # A phone changes Home: the window redraws when the event arrives.
+    app.pick_home_page(0)
+    deck = app.server.get_deck()
+    deck["pages"][0]["tiles"].append({"type": "stat", "stat": "cpu"})
+    app.server.set_deck(deck)
+    app.events.put(("deck", ""))
+    app.poll_events()
+    assert app.home_tiles()[-1]["stat"] == "cpu"
 
 
 class FakeTray:

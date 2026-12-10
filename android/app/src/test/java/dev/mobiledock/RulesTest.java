@@ -212,4 +212,33 @@ public class RulesTest {
         int[][] wide = Rules.packDeck(new int[] {Rules.ROW, 1}, new int[] {1, 1}, 9);
         assertArrayEquals(new int[] {0, 1}, wide[1]);
     }
+
+    @Test
+    public void homeLayoutCasesSharedWithThePc() throws java.io.IOException {
+        // docs/deck-pack-cases.txt is also checked by the PC's test_deck.py, so its preview matches.
+        java.io.File dir = new java.io.File(System.getProperty("user.dir")).getAbsoluteFile();
+        while (!new java.io.File(dir, "docs/deck-pack-cases.txt").exists()) dir = dir.getParentFile();
+        java.io.BufferedReader in = new java.io.BufferedReader(
+                new java.io.FileReader(new java.io.File(dir, "docs/deck-pack-cases.txt")));
+        int checked = 0;
+        for (String line; (line = in.readLine()) != null; ) {
+            if (line.trim().isEmpty() || line.startsWith("#")) continue;
+            String[] part = line.split("\\|");
+            String[] tiles = part[1].trim().split(" "), want = part[2].trim().split(" ");
+            int[] w = new int[tiles.length], h = new int[tiles.length];
+            for (int i = 0; i < tiles.length; i++) {
+                String[] wh = tiles[i].split(",");
+                w[i] = Integer.parseInt(wh[0]);
+                h[i] = Integer.parseInt(wh[1]);
+            }
+            int[][] at = Rules.packDeck(w, h, Integer.parseInt(part[0].trim()));
+            for (int i = 0; i < want.length; i++) {
+                String[] cr = want[i].split(",");
+                assertArrayEquals(line, new int[] {Integer.parseInt(cr[0]), Integer.parseInt(cr[1])}, at[i]);
+            }
+            checked++;
+        }
+        in.close();
+        assertTrue(checked > 0);
+    }
 }

@@ -4,6 +4,13 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.11.0
+
+- Edit Home on the PC: the new Home page in the PC window shows your tiles as keycaps. Add, move, resize and remove tiles, and add or remove pages. The phone shows each change at once, and edits on the phone show on the PC.
+- Search presets have their own page in the PC window.
+- The Shortcuts page shows each pad's first buttons as keycaps, like the phone.
+- Pinned apps are now simply the apps on Home, so the separate list is gone.
+
 ## 2.10.0
 
 - A new look: teal is the color for actions and selection in both apps. If you had Blue, you now have Teal. Pick Blue again in Settings, Display.

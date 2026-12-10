@@ -11,6 +11,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
+from . import deck as decks
 from .server import DockServer
 from .tray import LOGO_EDGE, LOGO_RADIUS, LOGO_TILE, LOGO_TILES
 from .usb import enable_usb
@@ -69,19 +70,22 @@ def _autostart_set(enabled: bool) -> None:
 # for buttons and fields, LINE a hairline. use_palette sets them before any widget is built.
 # ACCENT fills buttons under white text. LINK is the accent for text and focus rings. Every text color
 # reaches 4.5 to 1 on BG, SURFACE and SURFACE_HI, the WCAG AA level. FAINT is only for disabled things.
+# KEY_TOP and KEY_EDGE are the light top edge and dark side of a keycap tile, as on the phone.
 PALETTES = {
     "dark": dict(BG="#1C1C1E", SURFACE="#2C2C2E", SURFACE_HI="#3A3A3C", LINE="#48484A", TEXT="#FFFFFF",
                  MUTED="#A3A3A9", FAINT="#636366", ACCENT="#007A6E", ACCENT_HOVER="#007D71", ACCENT_PRESS="#006A60",
                  ON_ACCENT="#FFFFFF", SIGNAL="#FF9230", SIGNAL_BG="#3A2A1A", HOVER="#444446", PRESS="#505052",
-                 GREEN="#30D158", SIDEBAR="#252527", SELECTED="#3A3A3C", DANGER="#FF7A7C", LINK="#2DD4BF"),
+                 GREEN="#30D158", SIDEBAR="#252527", SELECTED="#3A3A3C", DANGER="#FF7A7C", LINK="#2DD4BF",
+                 KEY_TOP="#4A4A4D", KEY_EDGE="#1C1C1E"),
     "light": dict(BG="#F2F2F7", SURFACE="#FFFFFF", SURFACE_HI="#E9E9EE", LINE="#D1D1D6", TEXT="#000000",
                   MUTED="#68686C", FAINT="#AEAEB2", ACCENT="#00756A", ACCENT_HOVER="#006A60", ACCENT_PRESS="#005E55",
                   ON_ACCENT="#FFFFFF", SIGNAL="#A74F00", SIGNAL_BG="#FFF1E3", HOVER="#DEDEE3", PRESS="#D1D1D6",
-                  GREEN="#34C759", SIDEBAR="#E8E8ED", SELECTED="#D9D9DE", DANGER="#D40004", LINK="#00756A"),
+                  GREEN="#34C759", SIDEBAR="#E8E8ED", SELECTED="#D9D9DE", DANGER="#D40004", LINK="#00756A",
+                  KEY_TOP="#FFFFFF", KEY_EDGE="#C7C7CC"),
 }
 THEME_NAMES = ("Automatic", "Light", "Dark")
 BG = SURFACE = SURFACE_HI = LINE = TEXT = MUTED = FAINT = ACCENT = ACCENT_HOVER = ACCENT_PRESS = ""
-ON_ACCENT = SIGNAL = SIGNAL_BG = HOVER = PRESS = GREEN = SIDEBAR = SELECTED = DANGER = LINK = ""
+ON_ACCENT = SIGNAL = SIGNAL_BG = HOVER = PRESS = GREEN = SIDEBAR = SELECTED = DANGER = LINK = KEY_TOP = KEY_EDGE = ""
 DARK = True
 
 
@@ -188,6 +192,13 @@ def rounded(canvas: tk.Canvas, x0, y0, x1, y1, r, **kw):
     pts = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1, x0, y1,
            x0, y1 - r, x0, y0 + r, x0, y0]
     return canvas.create_polygon(pts, smooth=True, splinesteps=24, **kw)
+
+
+def keycap(canvas: tk.Canvas, x0, y0, x1, y1, r, face: str) -> None:
+    """A keycap tile, as on the phone: a light top edge, the face, and a darker side below."""
+    rounded(canvas, x0, y0, x1, y1, r, fill=KEY_EDGE, outline="")
+    rounded(canvas, x0, y0, x1, y1 - 3, r, fill=KEY_TOP, outline="")
+    rounded(canvas, x0, y0 + 1, x1, y1 - 3, r, fill=face, outline="")
 
 
 class FlatButton(tk.Canvas):
@@ -423,7 +434,8 @@ def dot(parent, color: str, bg: str, size: int = 10) -> tk.Canvas:
 
 
 class App:
-    TABS = ("Phone", "Apps", "Shortcuts", "Settings")
+    TABS = ("Phone", "Home", "Shortcuts", "Search", "Settings")
+    HOME_COLUMNS = 5  # the preview is a phone in landscape. Each phone fits more or fewer by its width.
 
     def __init__(self, server: DockServer, events: "queue.Queue[tuple[str, str]]", hidden: bool = False,
                  updater=None, restart: threading.Event | None = None, tray=None):
@@ -448,6 +460,7 @@ class App:
         self.root.geometry(f"{min(900, screen_w - 60)}x{min(700, screen_h - 100)}")
         self.say_job = None
         self.tab = 0
+        self.home_page, self.home_sel = 0, None  # the Home page shown and the tile clicked, if any
         self._build()
         if hidden:
             self.hide()
@@ -511,8 +524,8 @@ class App:
         body = tk.Frame(main, background=BG, padx=28, pady=18)
         body.pack(fill="both", expand=True)
         self.pages = []
-        for name, build in zip(self.TABS, (self._phone_page, self._apps_page, self._pads_page,
-                                            self._settings_page)):
+        for name, build in zip(self.TABS, (self._phone_page, self._home_page, self._pads_page,
+                                            self._search_page, self._settings_page)):
             page = ScrollPage(body)
             tk.Label(page.inner, text=name, background=BG, foreground=TEXT, font=f["large"], anchor="w").pack(
                 fill="x", pady=(0, 10))
@@ -521,8 +534,9 @@ class App:
 
         self.show_tab(self.tab)
         self.refresh_devices()
-        self.refresh_pinned()
+        self.refresh_home()
         self.refresh_pads()
+        self.refresh_search()
 
     def _paint_row(self, index: int) -> None:
         """A sidebar row: the selected page gets a rounded gray highlight, like macOS."""
@@ -599,18 +613,52 @@ class App:
         phones.pack(fill="both", expand=True)
         self.device_rows = phones.body
 
-    def _apps_page(self, page: tk.Frame) -> None:
-        apps = section(page, "Pinned apps", "The phone shows these tiles in this order. Use the arrows to move one.")
-        apps.pack(fill="both", expand=True)
-        top = tk.Frame(apps.body, background=SURFACE)
-        top.pack(fill="x", pady=(0, 10))
-        FlatButton(top, "Add apps", self.add_apps, "primary").pack(side="left")
-        self.pinned_count = tk.Label(top, text="", background=SURFACE, foreground=MUTED,
-                                     font=self.root._fonts["small"], anchor="w")
-        self.pinned_count.pack(side="left", padx=(14, 0))
-        # One row per app, like the pad rows, with the arrows and Unpin on the row itself.
-        self.pinned_rows = tk.Frame(apps.body, background=SURFACE)
-        self.pinned_rows.pack(fill="both", expand=True)
+    def _home_page(self, page: tk.Frame) -> None:
+        f = self.root._fonts
+        home = section(page, "Your tiles", "What the phone's Home shows. Rows here hold up to 5 tiles, as on a phone "
+                       "in landscape. Other phones fit more or fewer by their width. Click a tile to change it. "
+                       "Changes reach the phone at once.")
+        home.pack(fill="both", expand=True)
+        top = tk.Frame(home.body, background=SURFACE)
+        top.pack(fill="x")
+        top.bind("<Configure>", lambda e: self._wrap(top, e.width))
+        FlatButton(top, "Add tile", self.add_tile, "primary")
+        self.add_page_btn = FlatButton(top, "Add page", self.add_home_page)
+        self.remove_page_btn = FlatButton(top, "Remove page", self.remove_home_page, "danger")
+        self.page_bar = tk.Frame(home.body, background=SURFACE)
+        self.page_bar.pack(fill="x", pady=(12, 0))
+        self.home_canvas = tk.Canvas(home.body, background=SURFACE, highlightthickness=0, height=160,
+                                     cursor="hand2")
+        self.home_canvas.pack(fill="x", pady=(12, 0))
+        self.home_canvas.bind("<Configure>", lambda e: self._draw_home())
+        self.home_canvas.bind("<Button-1>", self._click_home)
+        self.home_note = tk.Label(home.body, text="", background=SURFACE, foreground=MUTED, font=f["small"],
+                                  anchor="w")
+        self.home_note.pack(fill="x", pady=(12, 0))
+        bar = tk.Frame(home.body, background=SURFACE)
+        bar.pack(fill="x", pady=(8, 0))
+        bar.bind("<Configure>", lambda e: self._wrap(bar, e.width))
+        self.home_btns = {}
+        for key, text, command, kind in (
+                ("left", "Left", lambda: self.move_home_tile(-1), "secondary"),
+                ("right", "Right", lambda: self.move_home_tile(1), "secondary"),
+                ("size", "Size", self.resize_home_tile, "secondary"),
+                ("page", "Next page", self.home_tile_to_next_page, "secondary"),
+                ("remove", "Remove", self.remove_home_tile, "danger")):
+            self.home_btns[key] = FlatButton(bar, text, command, kind)
+
+    @staticmethod
+    def _wrap(bar: tk.Frame, width: int) -> None:
+        """Lays out a row of buttons, going on to a new line when the window is narrow."""
+        x = y = tall = 0
+        for button in bar.winfo_children():
+            w, h = int(button.cget("width")), int(button.cget("height"))
+            if x and x + w > width:
+                x, y = 0, y + tall + 8
+            button.place(x=x, y=y)
+            x, tall = x + w + 8, max(tall, h)
+        if int(bar.cget("height")) != y + tall:
+            bar.configure(height=y + tall)
 
     def _pads_page(self, page: tk.Frame) -> None:
         pads = section(page, "Shortcut pads", "Buttons the phone shows for the app in front. "
@@ -619,9 +667,18 @@ class App:
         head = tk.Frame(pads.body, background=SURFACE)
         head.pack(fill="x")
         FlatButton(head, "Edit shortcut pads", self.edit_pads, "primary").pack(side="left")
-        FlatButton(head, "Search presets", self.edit_search).pack(side="left", padx=8)
         self.pad_rows = tk.Frame(pads.body, background=SURFACE)
         self.pad_rows.pack(fill="both", expand=True, pady=(14, 0))
+
+    def _search_page(self, page: tk.Frame) -> None:
+        presets = section(page, "Search presets", "What the phone's Search page does with the text you type. "
+                          "Click a preset to edit it.")
+        presets.pack(fill="both", expand=True)
+        head = tk.Frame(presets.body, background=SURFACE)
+        head.pack(fill="x")
+        FlatButton(head, "Edit search presets", self.edit_search, "primary").pack(side="left")
+        self.search_rows = tk.Frame(presets.body, background=SURFACE)
+        self.search_rows.pack(fill="both", expand=True, pady=(14, 0))
 
     def _settings_page(self, page: tk.Frame) -> None:
         f = self.root._fonts
@@ -655,7 +712,7 @@ class App:
             row = tk.Frame(up.body, background=SURFACE)
             row.pack(fill="x")
             FlatButton(row, "Check for updates", self.check_updates, "primary").pack(side="left")
-        backup = section(page, "Backup and help", "Your pinned apps and shortcut pads, in one file. "
+        backup = section(page, "Backup and help", "Your Home and shortcut pads, in one file. "
                          "Pairing keys are never included. Diagnostics stay on this PC until you paste them.")
         backup.pack(fill="x", pady=(16, 0))
         brow = tk.Frame(backup.body, background=SURFACE)
@@ -924,8 +981,59 @@ class App:
                            justify="left")
             sub.pack(fill="x", pady=(2, 0))
             sub.bind("<Configure>", lambda e, w=sub: w.configure(wraplength=max(120, e.width)))
-            for w in (row, top, name, count, sub):
+            keys = self._keycaps(row, [t.get("label", "") for t in pad.get("tiles", [])])
+            for w in (row, top, name, count, sub, keys, *keys.winfo_children()):
                 w.bind("<Button-1>", lambda e, i=index: self.edit_pads(i))
+                w.bind("<Enter>", lambda e, r=row: self._hover_row(r, True))
+                w.bind("<Leave>", lambda e, r=row: self._hover_row(r, False))
+
+    def _keycaps(self, parent, labels: list[str]) -> tk.Frame:
+        """A pad's buttons as small keycaps, like the tiles on the phone: as many as fit on one line."""
+        f = self.root._fonts
+        bg = parent.cget("background")
+        strip = tk.Frame(parent, background=bg, height=30)
+        strip.pack(fill="x", pady=(8, 0))
+        caps = []
+        for label in labels[:12]:
+            w = f["small"].measure(label) + 22
+            cap = tk.Canvas(strip, width=w, height=30, background=bg, highlightthickness=0)
+            keycap(cap, 0, 0, w, 30, 7, SURFACE)
+            cap.create_text(w / 2, 14, text=label, fill=TEXT, font=f["small"])
+            caps.append((cap, w))
+        more = tk.Label(strip, text="", background=bg, foreground=MUTED, font=f["small"])
+
+        def fit(width: int) -> None:
+            x, shown = 0, 0
+            for cap, w in caps:
+                if x + w > width - 100:  # room for "and 12 more"
+                    cap.place_forget()
+                    continue
+                cap.place(x=x, y=0)
+                x, shown = x + w + 6, shown + 1
+            if len(labels) > shown:
+                more.configure(text=f"and {len(labels) - shown} more")
+                more.place(x=x + 2, y=6)
+            else:
+                more.place_forget()
+
+        strip.bind("<Configure>", lambda e: fit(e.width))
+        return strip
+
+    def refresh_search(self) -> None:
+        f = self.root._fonts
+        for child in self.search_rows.winfo_children():
+            child.destroy()
+        for index, preset in enumerate(self.server.search_presets()):
+            row = tk.Frame(self.search_rows, background=SURFACE_HI, padx=14, pady=9, cursor="hand2")
+            row.pack(fill="x", pady=(0, 6))
+            name = tk.Label(row, text=preset["name"], background=SURFACE_HI, foreground=TEXT, font=f["strong"])
+            name.pack(side="left")
+            hint = "Used when nothing else matches" if preset.get("default") else (
+                f"Keyword {preset['keyword']}" if preset.get("keyword") else "")
+            note = tk.Label(row, text=hint, background=SURFACE_HI, foreground=MUTED, font=f["small"])
+            note.pack(side="right")
+            for w in (row, name, note):
+                w.bind("<Button-1>", lambda e, i=index: self.edit_search(i))
                 w.bind("<Enter>", lambda e, r=row: self._hover_row(r, True))
                 w.bind("<Leave>", lambda e, r=row: self._hover_row(r, False))
 
@@ -969,7 +1077,7 @@ class App:
                                           filetypes=[("Mobile Dock setup", "*.json")])
         if not path:
             return
-        if not messagebox.askyesno("Mobile Dock", "Replace your pinned apps and shortcut pads with the ones in "
+        if not messagebox.askyesno("Mobile Dock", "Replace your Home and shortcut pads with the ones in "
                                    "this file?", parent=self.root):
             return
         try:
@@ -978,8 +1086,9 @@ class App:
         except (OSError, ValueError) as exc:
             messagebox.showerror("Mobile Dock", f"Could not import: {exc}", parent=self.root)
             return
-        self.refresh_pinned()
+        self.refresh_home()
         self.refresh_pads()
+        self.refresh_search()
         self.say(result)
 
     def copy_diagnostics(self) -> None:
@@ -1008,48 +1117,306 @@ class App:
 
     # Pinned apps ----------------------------------------------------------
 
-    def refresh_pinned(self) -> None:
-        f = self.root._fonts
-        self.pinned_items = self.server.config.pinned()
-        for child in self.pinned_rows.winfo_children():
+    # Home ----------------------------------------------------------------
+
+    def refresh_home(self) -> None:
+        """Reads the deck again, after a change here or on a phone, and redraws the shown page."""
+        self.deck = self.server.get_deck()
+        pages = self.deck["pages"]
+        self.home_page = min(self.home_page, len(pages) - 1)
+        if self.home_sel is not None and self.home_sel >= len(pages[self.home_page]["tiles"]):
+            self.home_sel = None
+        for child in self.page_bar.winfo_children():
             child.destroy()
-        n = len(self.pinned_items)
-        self.pinned_count.configure(text=f"{n} app{'s' if n != 1 else ''} pinned" if n else
-                                    "Nothing pinned yet. Add apps to choose what the phone shows.")
-        for i, app in enumerate(self.pinned_items):
-            row = tk.Frame(self.pinned_rows, background=SURFACE_HI, padx=14, pady=6)
-            row.pack(fill="x", pady=(0, 6))
-            FlatButton(row, "Unpin", lambda k=i: self.unpin(k), "danger", bg=SURFACE_HI).pack(side="right")
-            down = FlatButton(row, "↓", lambda k=i: self.move_pinned(k, 1), bg=SURFACE_HI)
-            down.pack(side="right", padx=(0, 6))
-            up = FlatButton(row, "↑", lambda k=i: self.move_pinned(k, -1), bg=SURFACE_HI)
-            up.pack(side="right")
-            up.set_enabled(i > 0)
-            down.set_enabled(i < n - 1)
-            tk.Label(row, text=app["name"], background=SURFACE_HI, foreground=TEXT, font=f["strong"],
-                     anchor="w").pack(side="left", fill="x", expand=True)
+        if len(pages) > 1:
+            Segmented(self.page_bar, [f"Page {i + 1}" for i in range(len(pages))], self.home_page,
+                      self.pick_home_page).pack(side="left")
+        self.add_page_btn.set_enabled(len(pages) < decks.MAX_PAGES)
+        self.remove_page_btn.set_enabled(len(pages) > 1)
+        self._draw_home()
+        self._home_bar()
 
-    def move_pinned(self, i: int, step: int) -> None:
-        items, j = list(self.pinned_items), i + step
-        if not 0 <= j < len(items):
+    def home_tiles(self) -> list[dict]:
+        return self.deck["pages"][self.home_page]["tiles"]
+
+    def _draw_home(self) -> None:
+        """The shown page as keycap tiles, placed by the same rule as on the phone."""
+        cv, f = self.home_canvas, self.root._fonts
+        cv.delete("all")
+        width = cv.winfo_width()
+        if width < 100:
             return
-        items[i], items[j] = items[j], items[i]
-        self.server.set_pinned(items)
-        self.refresh_pinned()
+        tiles = self.home_tiles()
+        # Fewer columns in a narrow window, never fewer than 3, as on a narrow phone.
+        cols, gap = max(3, min(self.HOME_COLUMNS, width // 100)), 8
+        cell = (width - gap * (cols - 1)) / cols
+        tall = min(cell * 0.8, 96)
+        spans = [decks.span(t) for t in tiles]
+        at = decks.pack([w for w, _ in spans], [h for _, h in spans], cols)
+        rows = max([r + h for (_, r), (_, h) in zip(at, spans)] or [1])
+        height = int(rows * (tall + gap) - gap + 2)
+        if int(cv.cget("height")) != height:
+            cv.configure(height=height)
+        self.home_rects = []
+        for i, (tile, (c, r), (w, h)) in enumerate(zip(tiles, at, spans)):
+            w = min(w, cols)
+            x0, y0 = c * (cell + gap), r * (tall + gap)
+            x1, y1 = x0 + w * cell + (w - 1) * gap, y0 + h * tall + (h - 1) * gap
+            self.home_rects.append((x0, y0, x1, y1))
+            chosen = i == self.home_sel
+            keycap(cv, x0, y0, x1, y1, 10, ACCENT if chosen else SURFACE_HI)
+            sub = {"keys": tile.get("keys", ""), "context": "Shortcuts for the app in front"}.get(
+                tile["type"], "")
+            middle = (y0 + y1 - 3) / 2
+            cv.create_text((x0 + x1) / 2, middle - (9 if sub else 0), text=decks.describe(tile),
+                           fill=ON_ACCENT if chosen else TEXT, font=f["strong"], width=x1 - x0 - 12, justify="center")
+            if sub:
+                cv.create_text((x0 + x1) / 2, middle + 12, text=sub, fill=ON_ACCENT if chosen else MUTED,
+                               font=f["small"], width=x1 - x0 - 12, justify="center")
+        if not tiles:
+            cv.create_text(width / 2, height / 2, text="This page is empty. Click Add tile to fill it.", fill=MUTED,
+                           font=f["small"])
 
-    def unpin(self, i: int) -> None:
-        name = self.pinned_items[i]["name"]
-        self.server.set_pinned([a for k, a in enumerate(self.pinned_items) if k != i])
-        self.refresh_pinned()
-        self.say(f"Unpinned {name}")
+    def _click_home(self, event) -> None:
+        hit = next((i for i, (x0, y0, x1, y1) in enumerate(getattr(self, "home_rects", []))
+                    if x0 <= event.x <= x1 and y0 <= event.y <= y1), None)
+        self.home_sel = None if hit == self.home_sel else hit
+        self._draw_home()
+        self._home_bar()
+
+    def _home_bar(self) -> None:
+        tiles, sel = self.home_tiles(), self.home_sel
+        many = len(self.deck["pages"]) > 1
+        if sel is None:
+            self.home_note.configure(text="Click a tile to move, resize or remove it.")
+        else:
+            self.home_note.configure(text=f"{decks.describe(tiles[sel])}, size {tiles[sel]['size']}")
+        on = sel is not None
+        self.home_btns["left"].set_enabled(on and sel > 0)
+        self.home_btns["right"].set_enabled(on and sel < len(tiles) - 1)
+        self.home_btns["size"].set_enabled(on and len(decks.sizes(tiles[sel])) > 1)
+        self.home_btns["page"].set_enabled(on and many)
+        self.home_btns["remove"].set_enabled(on)
+
+    def pick_home_page(self, index: int) -> None:
+        self.home_page, self.home_sel = index, None
+        self._draw_home()
+        self._home_bar()
+
+    def _save_home(self, deck: dict) -> str | None:
+        """Saves a changed deck. The server checks it and tells the phones. Returns the reason it failed."""
+        try:
+            self.server.set_deck(deck)
+        except ValueError as exc:
+            return str(exc)
+        self.refresh_home()
+        return None
+
+    def _edit_home(self):
+        """A copy of the deck and of the shown page's tiles, to change and then save."""
+        import copy
+
+        deck = copy.deepcopy(self.deck)
+        return deck, deck["pages"][self.home_page]["tiles"]
+
+    def move_home_tile(self, step: int) -> None:
+        deck, tiles = self._edit_home()
+        i, j = self.home_sel, self.home_sel + step
+        if not 0 <= j < len(tiles):
+            return
+        tiles[i], tiles[j] = tiles[j], tiles[i]
+        self.home_sel = j
+        self._save_home(deck)
+
+    def resize_home_tile(self) -> None:
+        deck, tiles = self._edit_home()
+        tile = tiles[self.home_sel]
+        allowed = decks.sizes(tile)
+        tile["size"] = allowed[(allowed.index(tile["size"]) + 1) % len(allowed)]
+        self._save_home(deck)
+
+    def home_tile_to_next_page(self) -> None:
+        deck, tiles = self._edit_home()
+        target = (self.home_page + 1) % len(deck["pages"])
+        if len(deck["pages"][target]["tiles"]) >= decks.MAX_TILES:
+            self.say(f"Page {target + 1} is full")
+            return
+        deck["pages"][target]["tiles"].append(tiles.pop(self.home_sel))
+        self.home_page, self.home_sel = target, len(deck["pages"][target]["tiles"]) - 1
+        self._save_home(deck)
+
+    def remove_home_tile(self) -> None:
+        deck, tiles = self._edit_home()
+        name = decks.describe(tiles.pop(self.home_sel))
+        self.home_sel = None
+        if self._save_home(deck) is None:
+            self.say(f"Removed {name} from Home")
+
+    def add_home_page(self) -> None:
+        deck, _ = self._edit_home()
+        deck["pages"].append({"tiles": []})
+        self.home_page, self.home_sel = len(deck["pages"]) - 1, None
+        self._save_home(deck)
+
+    def remove_home_page(self, ask: bool = True) -> None:
+        deck, tiles = self._edit_home()
+        if len(deck["pages"]) < 2:
+            return
+        if tiles and ask and not messagebox.askyesno(
+                "Remove page", f"Remove page {self.home_page + 1} and its {len(tiles)} tiles?", parent=self.root):
+            return
+        del deck["pages"][self.home_page]
+        self.home_page, self.home_sel = max(0, self.home_page - 1), None
+        self._save_home(deck)
+
+    def add_home_tiles(self, new: list[dict]) -> str | None:
+        """Adds tiles at the end of the shown page. Returns the reason it failed, if it did."""
+        deck, tiles = self._edit_home()
+        if len(tiles) + len(new) > decks.MAX_TILES:
+            return f"Page {self.home_page + 1} is full. Add a page first."
+        try:
+            tiles.extend(decks.clean_tile(t) for t in new)
+        except ValueError as exc:
+            return str(exc)
+        reason = self._save_home(deck)
+        if reason is None:
+            self.home_sel = None
+            names = ", ".join(decks.describe(t) for t in new)
+            self.say(f"Added {names} to Home")
+        return reason
+
+    def add_tile(self) -> "tk.Toplevel | None":
+        """Add a tile: the same groups as on the phone. App opens the app search."""
+        win = tk.Toplevel(self.root)
+        win.title("Add a tile")
+        win.minsize(520, 360)
+        win.configure(background=BG)
+        body = ttk.Frame(win, padding=16)
+        body.pack(fill="both", expand=True)
+        kinds = themed_listbox(body, exportselection=False, width=16)
+        kinds.pack(side="left", fill="y")
+        for name in decks.TYPE_NAMES:
+            kinds.insert("end", name)
+        right = ttk.Frame(body)
+        right.pack(side="left", fill="both", expand=True, padx=(16, 0))
+        bottom = ttk.Frame(win)
+        bottom.pack(fill="x", padx=16, pady=(0, 16))
+        message = ttk.Label(bottom, text="Choose what the tile does.", style="Footer.TLabel")
+        message.pack(side="left")
+        ttk.Button(bottom, text="Cancel", command=win.destroy).pack(side="right")
+        add_btn = ttk.Button(bottom, text="Add", style="Accent.TButton")
+        add_btn.pack(side="right", padx=8)
+        state: dict = {"make": None}
+
+        def add(*_):
+            if state["make"] is None:
+                return
+            tile = state["make"]()
+            if tile is None:
+                return
+            reason = self.add_home_tiles([tile])
+            if reason:
+                message.configure(text=reason)
+            else:
+                win.destroy()
+
+        def choices(values: list[tuple[dict, str]]):
+            box = themed_listbox(right, exportselection=False)
+            box.pack(fill="both", expand=True)
+            for _, name in values:
+                box.insert("end", name)
+            box.bind("<Double-Button-1>", add)
+            if values:
+                box.selection_set(0)
+            state["box"], state["values"] = box, values
+
+            def make():
+                picked = box.curselection()
+                return values[picked[0]][0] if picked and picked[0] < len(values) else None
+
+            state["make"] = make
+
+        def shortcut():
+            name, keys = tk.StringVar(), tk.StringVar()
+            for label, var in (("Name, such as Undo", name), ("Keys, such as Ctrl+Z", keys)):
+                ttk.Label(right, text=label).pack(anchor="w", pady=(6, 0))
+                ttk.Entry(right, textvariable=var).pack(fill="x")
+            ttk.Label(right, text="Use + between keys. Separate several presses with a comma.",
+                      style="Footer.TLabel", wraplength=300, justify="left").pack(anchor="w", pady=(6, 0))
+
+            def make():
+                if not name.get().strip() or not keys.get().strip():
+                    message.configure(text="A shortcut needs a name and keys")
+                    return None
+                return {"type": "keys", "label": name.get(), "keys": keys.get()}
+
+            state["make"] = make
+
+        def volume():
+            choices([({"type": "volume", "target": "pc", "name": ""}, "PC volume")])
+            box = state["box"]
+
+            def loaded(apps):
+                for a in apps:
+                    state["values"].append(({"type": "volume", "target": str(a["id"]), "name": str(a["name"])},
+                                            f"{a['name']} volume"))
+                    box.insert("end", f"{a['name']} volume")
+
+            def work():
+                try:
+                    apps = self.server.platform.mixer()
+                except Exception:  # noqa: BLE001 - PC volume still works without the app list
+                    return
+                self.later(lambda: loaded(apps) if win.winfo_exists() else None)
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def pick(_=None):
+            picked = kinds.curselection()
+            if not picked:
+                return
+            for child in right.winfo_children():
+                child.destroy()
+            state["make"] = None
+            message.configure(text="")
+            kind = decks.TYPE_NAMES[picked[0]]
+            if kind == "App":
+                win.destroy()
+                self.add_apps()
+            elif kind == "Shortcut":
+                shortcut()
+            elif kind == "App shortcuts":
+                ttk.Label(right, text="A row of shortcuts for the app in front of the PC. It takes a whole row.",
+                          wraplength=320, justify="left").pack(anchor="w")
+                state["make"] = lambda: {"type": "context"}
+            elif kind == "Volume":
+                volume()
+            else:
+                group = {"PC action": "action", "Media": "media", "Stat": "stat", "Page": "link"}[kind]
+                field = decks.FIELDS[group]
+                values = []
+                for value, name in decks.NAMES[group].items():
+                    tile = {"type": group, field: value}
+                    if value == "now":
+                        tile["size"] = "2x2"  # Now Playing starts large, as on the phone
+                    values.append((tile, name))
+                choices(values)
+
+        add_btn.configure(command=add)
+        kinds.bind("<<ListboxSelect>>", pick)
+        win.bind("<Escape>", lambda e: win.destroy())
+        win.pick = lambda name: (kinds.selection_clear(0, "end"), kinds.selection_set(
+            decks.TYPE_NAMES.index(name)), pick())
+        win.add = add
+        return win
 
     def add_apps(self) -> None:
         win = tk.Toplevel(self.root)
-        win.title("Add apps")
+        win.title("Add apps to Home")
         win.minsize(380, 360)
         win.configure(background=BG)
-        ttk.Label(win, text="Search your apps. Double-click one to pin it, or select several and click "
-                            "Pin selected.", wraplength=380, justify="left").pack(anchor="w", padx=16, pady=(16, 6))
+        ttk.Label(win, text="Search your apps. Double-click one to add it to Home, or select several "
+                            "and click Add selected.", wraplength=380, justify="left").pack(anchor="w", padx=16, pady=(16, 6))
         query = tk.StringVar()
         entry = ttk.Entry(win, textvariable=query)
         entry.pack(fill="x", padx=16)
@@ -1062,27 +1429,19 @@ class App:
             shown.clear()
             listbox.delete(0, "end")
             q = query.get().lower().strip()
-            pinned_ids = {a["id"] for a in self.server.config.pinned()}
+            on_home = {a["id"] for a in decks.pinned_from(self.server.get_deck())}
             for app in apps:
-                if q in app["name"].lower() and app["id"] not in pinned_ids:
+                if q in app["name"].lower() and app["id"] not in on_home:
                     shown.append(app)
                     listbox.insert("end", app["name"])
 
         def add(*_):
-            pinned = self.server.config.pinned()
-            have = {a["id"] for a in pinned}
-            names = []
-            for i in listbox.curselection():
-                if i < len(shown) and shown[i]["id"] not in have:
-                    pinned.append(dict(shown[i]))
-                    names.append(shown[i]["name"])
-            if not names:
+            picked = [shown[i] for i in listbox.curselection() if i < len(shown)]
+            if not picked:
                 return
-            self.server.set_pinned(pinned)
-            self.refresh_pinned()
+            reason = self.add_home_tiles([{"type": "app", "app": a["id"], "name": a["name"]} for a in picked])
             fill()
-            done.configure(text=f"Pinned {', '.join(names)}")
-            self.say(f"Pinned {', '.join(names)}")
+            done.configure(text=reason or f"Added {', '.join(a['name'] for a in picked)} to Home")
 
         def loaded(result):
             apps.extend(result)
@@ -1095,7 +1454,7 @@ class App:
         bottom.pack(fill="x", padx=16, pady=(0, 16))
         done = ttk.Label(bottom, text="", style="Footer.TLabel")
         done.pack(side="left")
-        ttk.Button(bottom, text="Pin selected", style="Accent.TButton", command=add).pack(side="right")
+        ttk.Button(bottom, text="Add selected", style="Accent.TButton", command=add).pack(side="right")
         ttk.Button(bottom, text="Done", command=win.destroy).pack(side="right", padx=8)
         win.bind("<Escape>", lambda e: win.destroy())
         listbox.insert("end", "Loading apps...")
@@ -1119,7 +1478,7 @@ class App:
 
     # Shortcut pads --------------------------------------------------------
 
-    def edit_search(self) -> "tk.Toplevel":
+    def edit_search(self, select: int = 0) -> "tk.Toplevel":
         """Search presets: what the phone's Search page does with the text you type."""
         import base64
         import copy
@@ -1354,6 +1713,7 @@ class App:
                 messagebox.showerror("Search presets", str(exc), parent=win)
                 return
             self.say("Search presets saved")
+            self.refresh_search()
             win.destroy()
 
         def load_apps():
@@ -1390,7 +1750,7 @@ class App:
         ttk.Button(bottom, text="Save", style="Accent.TButton", command=save).pack(side="right")
         tree.bind("<<TreeviewSelect>>", pick)
         win.bind("<Escape>", lambda e: win.destroy())
-        show_list(0)
+        show_list(min(select, len(data) - 1) if data else 0)
         threading.Thread(target=load_apps, daemon=True).start()
         win.edit_state = {"data": data, "keep": keep, "save": save, "new": new, "set_icon": set_icon}  # for tests
         return win
@@ -1638,6 +1998,9 @@ class App:
                     self.tell("Mobile Dock", text if kind != "paired" else f"Paired with {text}")
                     if kind == "info":
                         continue
+                if kind == "deck":  # Home changed here or on a phone
+                    self.refresh_home()
+                    continue
                 if kind == "paired":
                     self._show_pin(None)
                     self.pin_hint.configure(text=f"Paired with {text}", foreground=GREEN)

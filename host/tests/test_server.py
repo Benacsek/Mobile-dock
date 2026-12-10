@@ -617,3 +617,15 @@ def test_context_tile_holds_nothing_from_the_phone():
 
     clean = deck.validate({"pages": [{"tiles": [{"type": "context", "size": "2x1", "keys": "run calc.exe"}]}]})
     assert clean["pages"][0]["tiles"] == [{"type": "context", "size": "row"}]
+
+
+def test_deck_changes_tell_the_window(tmp_path):
+    """The PC window redraws Home when a phone changes it, or when the pins change."""
+    config = Config(tmp_path / "config.json")
+    said = []
+    srv = DockServer(config, FakePlatform(), notify=lambda kind, text: said.append(kind))
+    deck = srv.get_deck()
+    srv.set_deck(deck)
+    assert said.count("deck") == 1
+    srv.set_pinned([{"id": "x", "name": "X"}])
+    assert said.count("deck") == 2

@@ -21,12 +21,40 @@ MEDIA = ("play_pause", "next", "prev", "mute", "now")
 STATS = ("cpu", "gpu", "ram")
 LINKS = ("touchpad", "functions", "sign", "type", "search", "playing", "shortcuts", "controls", "capture", "stats")
 
+# The names the phone shows for tiles, as in HomePanel.java. A rename changes both places.
+TYPE_NAMES = ("App", "Shortcut", "App shortcuts", "PC action", "Media", "Volume", "Stat", "Page")
+NAMES = {
+    "action": dict(zip(ACTIONS, ("Lock", "Sleep", "Screen off", "Show desktop", "Task Manager", "Screenshot",
+                                 "Snip"))),
+    "media": dict(zip(MEDIA, ("Play and pause", "Next", "Previous", "Mute", "Now Playing"))),
+    "stat": dict(zip(STATS, ("CPU", "GPU", "Memory"))),
+    "link": dict(zip(LINKS, ("Touchpad", "Functions", "Sign", "Type", "Search", "Playing", "Shortcuts",
+                             "Controls", "Capture", "Stats"))),
+}
+FIELDS = {"action": "action", "media": "media", "stat": "stat", "link": "page"}
+
+
+def describe(tile: dict) -> str:
+    """A tile's name, as the phone shows it."""
+    kind = tile.get("type")
+    if kind == "app":
+        return tile.get("name") or "App"
+    if kind == "keys":
+        return tile.get("label", "")
+    if kind in FIELDS:
+        return NAMES[kind].get(tile.get(FIELDS[kind]), "Tile")
+    if kind == "volume":
+        return "PC volume" if tile.get("target", "pc") == "pc" else f"{tile.get('name', '')} volume"
+    if kind == "context":
+        return "App shortcuts"
+    return "Tile"
+
 
 def _text(tile: dict, key: str, limit: int) -> str:
     return str(tile.get(key, "")).strip()[:limit]
 
 
-def _sizes(tile: dict) -> tuple[str, ...]:
+def sizes(tile: dict) -> tuple[str, ...]:
     """The sizes a tile may have."""
     kind = tile.get("type")
     if kind == "keys":
@@ -82,9 +110,9 @@ def clean_tile(tile: dict) -> dict:
         pass  # shows the PC's own pads: it holds nothing a phone could change
     else:
         raise ValueError("Unknown tile type")
-    sizes = _sizes(out)
-    size = str(tile.get("size", sizes[0]))
-    out["size"] = size if size in sizes else sizes[0]
+    allowed = sizes(out)
+    size = str(tile.get("size", allowed[0]))
+    out["size"] = size if size in allowed else allowed[0]
     return out
 
 
@@ -130,6 +158,42 @@ def default(pinned: list[dict]) -> dict:
         pages.append({"tiles": rest[:MAX_TILES]})
         rest = rest[MAX_TILES:]
     return {"pages": pages}
+
+
+ROW = 99  # a width that means the whole row, as Rules.ROW on the phone
+SPANS = {"1x1": (1, 1), "2x1": (2, 1), "2x2": (2, 2), "row": (ROW, 1)}
+
+
+def span(tile: dict) -> tuple[int, int]:
+    """A tile's width and height in cells."""
+    return SPANS.get(tile.get("size", "1x1"), (1, 1))
+
+
+def pack(widths: list[int], heights: list[int], columns: int) -> list[tuple[int, int]]:
+    """Where each tile goes on a grid of the given columns: (column, row) per tile, in order.
+
+    The same rule as Rules.packDeck on the phone, so the PC preview matches the phone. Each tile takes
+    the first free place from the top left where it fits. docs/deck-pack-cases.txt checks both copies.
+    """
+    cols = max(1, columns)
+    used: list[list[bool]] = []
+    at = []
+    for w, h in zip(widths, heights):
+        w, h = max(1, min(w, cols)), max(1, h)
+        cell = 0
+        while True:
+            r, c = divmod(cell, cols)
+            cell += 1
+            if c + w > cols or any(used[y][x] for y in range(r, min(r + h, len(used))) for x in range(c, c + w)):
+                continue
+            while len(used) < r + h:
+                used.append([False] * cols)
+            for y in range(r, r + h):
+                for x in range(c, c + w):
+                    used[y][x] = True
+            at.append((c, r))
+            break
+    return at
 
 
 def _app(app: dict) -> dict:

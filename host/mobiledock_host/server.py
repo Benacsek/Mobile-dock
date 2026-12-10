@@ -391,6 +391,7 @@ class DockServer:
         else:
             self.config.set_deck(decks.follow_pins(deck, pinned), pinned)
         self._tell_others(origin, "apps", "deck")
+        self.notify("deck", "")
 
     def get_deck(self) -> dict:
         """The Home deck. The first time, it is built from the pinned apps."""
@@ -406,6 +407,7 @@ class DockServer:
         clean = decks.validate(deck)
         self.config.set_deck(clean, decks.pinned_from(clean))
         self._tell_others(origin, "apps", "deck")
+        self.notify("deck", "")
         return clean
 
     def _tell_others(self, origin: "Session | None", *events: str) -> None:

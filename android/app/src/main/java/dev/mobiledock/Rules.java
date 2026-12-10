@@ -196,7 +196,8 @@ final class Rules {
     static final int ROW = 99;
 
     /**
-     * Packs Home tiles into a grid of the given columns, in order. Each tile takes the first free place
+     * Packs Home tiles into a grid of the given columns, in order. The PC preview has a copy, deck.pack,
+     * and docs/deck-pack-cases.txt checks both. Each tile takes the first free place
      * from the top left where it fits, so a small tile after a big one fills the gap beside it.
      * widths and heights are in cells (1 or 2). A tile wider than the grid is made as wide as the grid.
      * Returns {column, row} for each tile.

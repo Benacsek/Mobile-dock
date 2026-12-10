@@ -26,7 +26,7 @@ Now playing controls the player that last started playing. A paused player stays
 
 1. Windows Firewall asks about network access. Allow it on private networks only.
 2. On the Phone page, click Pair new phone. A 6 digit PIN appears with a 3 minute countdown.
-3. On the Apps page, click Add apps to choose what the phone shows on Home. You can also add apps and other tiles from the phone, with Edit on Home.
+3. On the Home page, click Add tile to choose what the phone shows on Home. You can also add tiles from the phone, with Edit on Home.
 4. Scan the QR code next to the PIN with the phone's camera, then tap Pair. Or tap the PC in the phone app and type the PIN. Older phones' cameras may not read QR codes. The PIN always works.
 5. On the Settings page, turn Start with Windows on if you want the dock ready after every login. It starts in the tray, with no window.
 
@@ -40,10 +40,12 @@ Now playing controls the player that last started playing. A paused player stays
 
 ### Window tips
 
-- Ctrl+1 to Ctrl+4 switch between the Phone, Apps, Shortcuts and Settings pages in the sidebar.
+- Ctrl+1 to Ctrl+5 switch between the Phone, Home, Shortcuts, Search and Settings pages in the sidebar.
 - Settings, Appearance: Automatic follows the Windows light or dark setting. Light and Dark apply at once.
-- On the Apps page, each app has its own arrows and Unpin. Tab moves between them, and Space or Enter presses one.
-- In Add apps, double-click an app to pin it.
+- On the Home page, click a tile to select it. Left and Right move it, Size changes its size, Next page moves it to the next page, and Remove takes it off. Click it again to let go.
+- Add tile has the same kinds as the phone: App, Shortcut, App shortcuts, PC action, Media, Volume, Stat and Page. In Add apps, double-click an app to add it to Home.
+- Home shows rows of up to 5 tiles, as on a phone in landscape. Other phones fit more or fewer by their width, so a row may wrap differently there. Every change goes to the phone at once, and phone edits show here at once.
+- The Shortcuts page shows each pad's first buttons as keycaps.
 - Copy address puts this PC's address on the clipboard, for Connect by address on the phone.
 - On a small screen, pages scroll and the pairing buttons and QR code move under the PIN.
 
@@ -67,7 +69,7 @@ For example, `open https://figma.com | wait 3 | Ctrl+N` opens Figma in the brows
 
 ### Search presets
 
-On the Shortcuts page, click Search presets. Each preset has:
+On the Search page, click a preset or Edit search presets. Each preset has:
 
 | Field | Example | What it does |
 | --- | --- | --- |
@@ -188,7 +190,7 @@ Without wtype, typing falls back to the US layout and ASCII only.
 
 ## Back up your setup
 
-On the Settings page, Export setup saves your pinned apps and shortcut pads to a .json file. Import setup puts them back, for example after you reinstall Windows. Pairing keys are never in the file, so phones pair again with a new PIN.
+On the Settings page, Export setup saves your Home and shortcut pads to a .json file. Import setup puts them back, for example after you reinstall Windows. Pairing keys are never in the file, so phones pair again with a new PIN.
 
 Warnings and errors go to `mobile-dock.log` next to the config file. Copy diagnostics puts its last lines on the clipboard for a bug report.
 
