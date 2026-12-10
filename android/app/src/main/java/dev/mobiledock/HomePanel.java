@@ -90,6 +90,7 @@ final class HomePanel extends LinearLayout {
     private final List<Object[]> volumes = new ArrayList<Object[]>();  // {target, VolumeRow}
     private final List<Object[]> stats = new ArrayList<Object[]>();  // {stat, TextView, GraphView or null}
     private JSONObject media = new JSONObject();
+    private JSONObject perf, volume, mixer;  // the last replies, painted again after a rebuild
     private String artId = "";
     private Bitmap art;
 
@@ -311,6 +312,8 @@ final class HomePanel extends LinearLayout {
         rebuildDots();
         updateHint();
         showLive();
+        if (perf != null) showStats(perf);
+        showVolumes();
     }
 
     private static int[] span(String size) {
@@ -378,18 +381,19 @@ final class HomePanel extends LinearLayout {
         v.setClickable(true);
         v.setContentDescription(name);
         Kit.springy(v);
-        int size = Ui.dp(c, (Ui.LABELS ? 44 : 56) * Ui.TILE_SCALE);
+        final int size = Ui.dp(c, (Ui.LABELS ? 44 : 56) * Ui.TILE_SCALE);
         FrameLayout box = new FrameLayout(c);
         TextView letters = Ui.strong(c, Ui.initials(name), Ui.TYPE_BODY, 0xFFFFFFFF);
         letters.setGravity(Gravity.CENTER);
         letters.setBackground(Ui.rounded(c, Ui.colorFor(id), Ui.RADIUS_S * Ui.TILE_SCALE));
-        box.addView(letters, new FrameLayout.LayoutParams(size, size));
+        box.addView(letters, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         ImageView image = new ImageView(c);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         image.setVisibility(GONE);
-        box.addView(image, new FrameLayout.LayoutParams(size, size));
+        box.addView(image, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         icons.load(id, image);
-        v.addView(box, new LayoutParams(size, size));
+        final LayoutParams blp = new LayoutParams(size, size);
+        v.addView(box, blp);
         if (Ui.LABELS) {
             TextView label = Ui.text(c, name, Ui.TYPE_CAPTION, Ui.TEXT);
             Ui.fitLabel(label, Ui.TYPE_CAPTION);
@@ -398,6 +402,29 @@ final class HomePanel extends LinearLayout {
             lp.topMargin = Ui.dp(c, 6);
             v.addView(label, lp);
         }
+        // On a short screen the rows are short too: the icon shrinks so the name still fits.
+        v.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                final ViewGroup g = (ViewGroup) view;
+                int room = b - t - g.getPaddingTop() - g.getPaddingBottom();
+                if (g.getChildCount() > 1) {
+                    View label = g.getChildAt(1);
+                    room -= label.getMeasuredHeight() + ((LayoutParams) label.getLayoutParams()).topMargin;
+                }
+                final int side = Math.max(size / 2, Math.min(size, room));
+                if (blp.width != side) {
+                    view.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            blp.width = side;
+                            blp.height = side;
+                            g.getChildAt(0).requestLayout();
+                        }
+                    });
+                }
+            }
+        });
         v.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -433,7 +460,8 @@ final class HomePanel extends LinearLayout {
     /** Now Playing: the cover, the song and a play button. A tap anywhere else opens the Playing page. */
     private View nowTile(boolean big) {
         Context c = getContext();
-        LinearLayout v = Ui.row(c);
+        LinearLayout v = Ui.column(c);
+        v.setGravity(Gravity.CENTER_VERTICAL);
         v.setBackground(Ui.tileBackground(c));
         int p = Ui.dp(c, Ui.SPACE_M);
         v.setPadding(p, p, p, p);
@@ -445,7 +473,7 @@ final class HomePanel extends LinearLayout {
                 host.open("playing");
             }
         });
-        ImageView cover = new ImageView(c);
+        final ImageView cover = new ImageView(c);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         cover.setBackground(Ui.rounded(c, Ui.SURFACE_HI, Ui.RADIUS_S));
         if (android.os.Build.VERSION.SDK_INT >= 21) cover.setClipToOutline(true);
@@ -459,10 +487,7 @@ final class HomePanel extends LinearLayout {
         text.addView(title);
         text.addView(artist);
         LinearLayout buttons = Ui.row(c);
-        if (big) {
-            buttons.addView(Ui.flatIcon(c, Icon.Kind.PREV, 44));
-            buttons.getChildAt(0).setOnClickListener(click("prev"));
-        }
+        buttons.setGravity(Gravity.CENTER);
         ImageView play = Ui.flatIcon(c, Icon.Kind.PLAY, 44);
         play.setOnClickListener(click("play_pause"));
         buttons.addView(play);
@@ -472,26 +497,39 @@ final class HomePanel extends LinearLayout {
             next.setOnClickListener(click("next"));
             buttons.addView(next);
         }
-        LayoutParams blp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        LayoutParams blp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         blp.topMargin = Ui.dp(c, Ui.SPACE_S);
-        text.addView(buttons, blp);
-        // The cover is as tall as the tile and square. The text takes the rest of the width.
-        v.addView(cover, new LayoutParams(0, LayoutParams.MATCH_PARENT));
+        // Wide: the cover, the song, then play. Big: the cover with play and next beside it,
+        // and the song under them across the whole tile, so a title is never cut mid-word.
+        LinearLayout top = Ui.row(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        final LayoutParams clp = new LayoutParams(0, 0);
+        top.addView(cover, clp);
         LayoutParams tlp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         tlp.leftMargin = Ui.dp(c, Ui.SPACE_M);
-        tlp.gravity = Gravity.CENTER_VERTICAL;
-        v.addView(text, tlp);
+        v.addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        if (big) {
+            title.setMaxLines(1);
+            top.addView(buttons, tlp);
+            v.addView(text, blp);
+        } else {
+            top.addView(text, tlp);
+            top.addView(buttons, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        }
+        final boolean tall = big;
         v.addOnLayoutChangeListener(new OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View view, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                final View cv = ((ViewGroup) view).getChildAt(0);
-                final int side = Math.min(b - t - view.getPaddingTop() - view.getPaddingBottom(), (r - l) / 2);
-                if (cv.getLayoutParams().width != side) {
+                int w = r - l - view.getPaddingLeft() - view.getPaddingRight();
+                int h = b - t - view.getPaddingTop() - view.getPaddingBottom();
+                final int side = tall ? (int) Math.min(h * 0.55f, w * 0.5f) : (int) Math.min(h, w * 0.3f);
+                if (clp.width != side) {
                     view.post(new Runnable() {
                         @Override
                         public void run() {
-                            cv.getLayoutParams().width = side;
-                            cv.requestLayout();
+                            clp.width = side;
+                            clp.height = side;
+                            cover.requestLayout();
                         }
                     });
                 }
@@ -678,9 +716,8 @@ final class HomePanel extends LinearLayout {
             @Override
             public void done(JSONObject r) {
                 if (!r.optBoolean("ok")) return;
-                for (Object[] v : volumes) {
-                    if ("pc".equals(v[0])) ((VolumeRow) v[1]).show(r.optInt("volume"), r.optBoolean("muted"));
-                }
+                volume = r;
+                showVolumes();
             }
         });
         boolean apps = false;
@@ -689,20 +726,30 @@ final class HomePanel extends LinearLayout {
         client.request("mixer.list", null, new DockClient.Callback() {
             @Override
             public void done(JSONObject r) {
-                JSONArray list = r.optJSONArray("apps");
-                if (list == null) return;
-                for (int i = 0; i < list.length(); i++) {
-                    JSONObject a = list.optJSONObject(i);
-                    if (a == null) continue;
-                    for (Object[] v : volumes) {
-                        if (a.optString("id").equals(v[0])) ((VolumeRow) v[1]).show(a.optInt("volume"), a.optBoolean("muted"));
-                    }
-                }
+                if (r.optJSONArray("apps") == null) return;
+                mixer = r;
+                showVolumes();
             }
         });
     }
 
+    private void showVolumes() {
+        for (Object[] v : volumes) {
+            if ("pc".equals(v[0]) && volume != null) ((VolumeRow) v[1]).show(volume.optInt("volume"), volume.optBoolean("muted"));
+        }
+        JSONArray list = mixer == null ? null : mixer.optJSONArray("apps");
+        if (list == null) return;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject a = list.optJSONObject(i);
+            if (a == null) continue;
+            for (Object[] v : volumes) {
+                if (a.optString("id").equals(v[0])) ((VolumeRow) v[1]).show(a.optInt("volume"), a.optBoolean("muted"));
+            }
+        }
+    }
+
     private void showStats(JSONObject r) {
+        perf = r;
         for (Object[] s : stats) {
             float value;
             if ("cpu".equals(s[0])) value = (float) r.optDouble("cpu", -1);
@@ -722,6 +769,9 @@ final class HomePanel extends LinearLayout {
         for (ImageView b : playButtons) {
             b.setImageDrawable(new Icon(playing ? Icon.Kind.PAUSE : Icon.Kind.PLAY, Ui.TEXT));
             b.setContentDescription(playing ? "Pause" : "Play");
+            ViewGroup parent = (ViewGroup) b.getParent();
+            View label = parent.getChildAt(parent.indexOfChild(b) + 1);
+            if (label instanceof TextView) ((TextView) label).setText(playing ? "Pause" : "Play");
         }
         String title = media.optString("title");
         for (View v : nowTiles) {
