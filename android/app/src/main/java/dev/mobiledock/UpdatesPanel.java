@@ -23,13 +23,13 @@ final class UpdatesPanel extends LinearLayout {
         setOrientation(VERTICAL);
         addView(Ui.header(c, "Versions"));
         LinearLayout card = Ui.card(c);
-        card.addView(Ui.listRow(c, Icon.Kind.TOUCHPAD, 0xFF8E8E93, "This phone", Ui.value(c, phoneVersion(c))));
+        card.addView(Ui.listRow(c, Icon.Kind.TOUCHPAD, Ui.PLAIN, "This phone", Ui.value(c, phoneVersion(c))));
         card.addView(Ui.hairline(c, 54));
         pc = Ui.value(c, "?");
-        card.addView(Ui.listRow(c, Icon.Kind.MONITOR, 0xFF8E8E93, "PC app", pc));
+        card.addView(Ui.listRow(c, Icon.Kind.MONITOR, Ui.PLAIN, "PC app", pc));
         addView(card);
 
-        status = Ui.text(c, "", 13, Ui.MUTED);
+        status = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
         status.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 10));
         addView(status);
 
@@ -52,7 +52,7 @@ final class UpdatesPanel extends LinearLayout {
         actions.addView(diag, Ui.wrap(c, 4));
         addView(actions);
         TextView note = Ui.text(c, "The PC downloads new versions from the GitHub release. The phone gets its update "
-                + "from the PC and checks it before you install. Nothing else is contacted.", 13, Ui.MUTED);
+                + "from the PC and checks it before you install. Nothing else is contacted.", Ui.TYPE_CAPTION, Ui.MUTED);
         note.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 16));
         addView(note);
     }

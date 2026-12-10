@@ -74,9 +74,9 @@ final class MediaPanel extends LinearLayout {
         });
         back.setVisibility(GONE);  // the sidebar is the way back now
         top.addView(back);
-        TextView heading = Ui.strong(c, "Now Playing", 17, Ui.TEXT);
+        TextView heading = Ui.strong(c, "Now Playing", Ui.TYPE_BODY, Ui.TEXT);
         top.addView(heading);
-        source = Ui.strong(c, "", 15, Ui.ACCENT);
+        source = Ui.strong(c, "", Ui.TYPE_LABEL, Ui.ACCENT);
         // One line, cut with "…", so a long app name never pushes the arrow off the screen.
         source.setSingleLine(true);
         source.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -116,7 +116,7 @@ final class MediaPanel extends LinearLayout {
         left.addView(transport, Ui.fillWidth(c, 6));
 
         LinearLayout progress = Ui.row(c);
-        elapsed = Ui.text(c, "", 12, Ui.MUTED);
+        elapsed = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
         progress.addView(elapsed);
         seek = new SeekBar(c);
         Kit.slider(c, seek);
@@ -143,7 +143,7 @@ final class MediaPanel extends LinearLayout {
             }
         });
         progress.addView(seek, new LayoutParams(0, Ui.dp(c, 44), 1f));  // a 44 dp tall touch area
-        remaining = Ui.text(c, "", 12, Ui.MUTED);
+        remaining = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
         progress.addView(remaining);
         left.addView(progress, Ui.fillWidth(c, 2));
 
@@ -167,7 +167,7 @@ final class MediaPanel extends LinearLayout {
         // Like Apple Music in landscape: the cover on the left, the song and controls on the right.
         art = new ImageView(c);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        art.setBackground(Ui.rounded(c, Ui.SURFACE_HI, 14));
+        art.setBackground(Ui.rounded(c, Ui.SURFACE_HI, Ui.RADIUS_M));
         // The cover gets the same rounded corners as its gray placeholder, like every card in the app.
         if (android.os.Build.VERSION.SDK_INT >= 21) art.setClipToOutline(true);
         LayoutParams alp = new LayoutParams(0, 0);

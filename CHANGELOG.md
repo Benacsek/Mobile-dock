@@ -4,6 +4,13 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.6.24
+
+- One look for everything you press: apps, shortcuts, controls and keys now sit on the same rounded tiles and react the same way.
+- Calmer icons: the colored squares in Controls, Capture, Connect and Settings are now gray. Red still marks Shut down, and the Record icon turns red while it records.
+- Page titles are smaller, so the buttons and tiles stand out first.
+- Text uses four sizes across the app, so labels of the same kind match on every page.
+
 ## 2.6.23
 
 - Type: an empty PC box no longer shows its gray hint on the phone, such as Spotify's "What do you want to play?".

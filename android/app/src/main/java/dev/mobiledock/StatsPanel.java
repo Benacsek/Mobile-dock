@@ -41,17 +41,17 @@ final class StatsPanel extends LinearLayout {
         Card(Context c, String title, int color, GraphView graph) {
             super(c);
             setOrientation(VERTICAL);
-            setBackground(Ui.rounded(c, Ui.SURFACE, 20));
+            setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_L));
             int p = Ui.dp(c, 12);
             setPadding(p, p, p, p);
             LinearLayout head = Ui.row(c);
-            TextView t = Ui.strong(c, title, 13, color);
+            TextView t = Ui.strong(c, title, Ui.TYPE_CAPTION, color);
             head.addView(t);
-            value = Ui.text(c, "", 16, Ui.TEXT);
+            value = Ui.text(c, "", Ui.TYPE_BODY, Ui.TEXT);
             value.setTypeface(Ui.bold());
             addView(head);
             addView(value);  // under the title, like an iOS widget, so narrow cards never overlap
-            detail = Ui.text(c, "", 11, Ui.MUTED);
+            detail = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
             detail.setSingleLine(true);
             detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
             addView(detail);
@@ -73,7 +73,7 @@ final class StatsPanel extends LinearLayout {
         disk = new Card(c, "Disk", READ, new GraphView(c, 0, READ, WRITE));
 
         // Fan speeds, or a hint on how to get temperatures. Hidden when there is nothing to say.
-        sensors = Ui.text(c, "", 12, Ui.MUTED);
+        sensors = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
         sensors.setSingleLine(true);
         sensors.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sensors.setGravity(Gravity.END);
@@ -94,7 +94,7 @@ final class StatsPanel extends LinearLayout {
         bottom.addView(net, cell(c, 0));
         bottom.addView(disk, cell(c, 1));
         procs = Ui.column(c);
-        procs.setBackground(Ui.rounded(c, Ui.SURFACE, 20));
+        procs.setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_L));
         int p = Ui.dp(c, 10);
         procs.setPadding(p, p, p, p);
         bottom.addView(procs, cell(c, 2));
@@ -173,22 +173,22 @@ final class StatsPanel extends LinearLayout {
 
         JSONArray list = r.optJSONArray("procs");
         procs.removeAllViews();
-        TextView head = Ui.strong(getContext(), "Busiest apps", 15, Ui.TEXT);
+        TextView head = Ui.strong(getContext(), "Busiest apps", Ui.TYPE_LABEL, Ui.TEXT);
         procs.addView(head);
         // Only whole rows: as many as the card has room for, so the last one is never cut in half.
-        int rowPx = Ui.text(getContext(), "Ag", 12, Ui.TEXT).getLineHeight() + Ui.dp(getContext(), 3);
+        int rowPx = Ui.text(getContext(), "Ag", Ui.TYPE_CAPTION, Ui.TEXT).getLineHeight() + Ui.dp(getContext(), 3);
         int room = procs.getHeight() - procs.getPaddingTop() - procs.getPaddingBottom() - head.getLineHeight();
         int fit = procs.getHeight() > 0 ? Math.max(1, room / rowPx) : Integer.MAX_VALUE;
         for (int i = 0; list != null && i < list.length() && i < fit; i++) {
             JSONObject p = list.optJSONObject(i);
             if (p == null) continue;
             LinearLayout row = Ui.row(getContext());
-            TextView name = Ui.text(getContext(), p.optString("name"), 12, Ui.TEXT);
+            TextView name = Ui.text(getContext(), p.optString("name"), Ui.TYPE_CAPTION, Ui.TEXT);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.addView(name, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
             TextView v = Ui.text(getContext(), String.format(Locale.US, "%.0f%%  %s", p.optDouble("cpu"),
-                    bytes(p.optLong("mem"))), 12, Ui.MUTED);
+                    bytes(p.optLong("mem"))), Ui.TYPE_CAPTION, Ui.MUTED);
             v.setGravity(Gravity.END);
             row.addView(v);
             LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);

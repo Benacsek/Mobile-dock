@@ -115,7 +115,7 @@ final class Kit {
         box.setCompoundDrawables(null, null, s, null);
         box.setCompoundDrawablePadding(Ui.dp(c, 12));
         box.setTypeface(Ui.regular());
-        box.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
+        box.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.TYPE_BODY);
         box.setMinHeight(Ui.dp(c, 48));
         box.setPadding(Ui.dp(c, 4), 0, 0, 0);
     }
@@ -171,7 +171,7 @@ final class Kit {
         bar.setPadding(p, p, p, p);
         for (int i = 0; i < items.length; i++) {
             final int index = i;
-            TextView seg = Ui.text(c, items[i], 15, Ui.TEXT);
+            TextView seg = Ui.text(c, items[i], Ui.TYPE_LABEL, Ui.TEXT);
             seg.setGravity(Gravity.CENTER);
             seg.setSingleLine(true);
             seg.setClickable(true);
@@ -487,7 +487,7 @@ final class Kit {
         android.widget.ImageView arrow = new android.widget.ImageView(c);
         arrow.setImageDrawable(new Icon(Icon.Kind.BACK, Ui.ACCENT));
         row.addView(arrow, new LinearLayout.LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24)));
-        row.addView(Ui.text(c, label, 17, Ui.ACCENT));
+        row.addView(Ui.text(c, label, Ui.TYPE_BODY, Ui.ACCENT));
         row.setClickable(true);
         row.setContentDescription("Back to " + label);
         row.setOnClickListener(new View.OnClickListener() {

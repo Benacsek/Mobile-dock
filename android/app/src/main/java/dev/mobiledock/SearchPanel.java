@@ -152,7 +152,7 @@ final class SearchPanel extends LinearLayout {
         glp.leftMargin = Ui.dp(c, 8);
         top.addView(go, glp);
         // Type only: which PC box the text goes to, and whether changes there come back here.
-        fieldLine = Ui.text(c, "", 13, Ui.MUTED);
+        fieldLine = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
         fieldLine.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 16), 0);
         addView(fieldLine, below(c));
         addView(top, below(c));
@@ -172,10 +172,10 @@ final class SearchPanel extends LinearLayout {
         TextView head = Ui.header(c, "Recent");
         headRow.addView(head);
         headRow.addView(Ui.spacer(c));
-        clearAll = Ui.text(c, "Clear", 15, Ui.ACCENT);
+        clearAll = Ui.text(c, "Clear", Ui.TYPE_LABEL, Ui.ACCENT);
         clearAll.setGravity(Gravity.CENTER);
         clearAll.setClickable(true);
-        clearAll.setBackground(Ui.pressable(c, 0x00000000, Ui.SELECTED, 12));
+        clearAll.setBackground(Ui.pressable(c, 0x00000000, Ui.SELECTED, Ui.RADIUS_M));
         clearAll.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
         clearAll.setOnClickListener(new OnClickListener() {
             @Override
@@ -238,9 +238,9 @@ final class SearchPanel extends LinearLayout {
         chip.setContentDescription(name);
         // Every icon sits in the same gray tile, so site icons, line icons and letters look alike.
         FrameLayout box = new FrameLayout(c);
-        box.setBackground(Ui.rounded(c, Ui.SURFACE_HI, 8));
+        box.setBackground(Ui.rounded(c, Ui.SURFACE_HI, Ui.RADIUS_S));
         int s = Ui.dp(c, 32), in = Ui.dp(c, 5);
-        TextView letters = Ui.strong(c, id.length() == 0 ? "" : Ui.initials(name), 12, Ui.TEXT);
+        TextView letters = Ui.strong(c, id.length() == 0 ? "" : Ui.initials(name), Ui.TYPE_CAPTION, Ui.TEXT);
         letters.setGravity(Gravity.CENTER);
         box.addView(letters, new FrameLayout.LayoutParams(s, s));
         ImageView image = new ImageView(c);
@@ -250,7 +250,7 @@ final class SearchPanel extends LinearLayout {
         else image.setVisibility(GONE);
         box.addView(image, new FrameLayout.LayoutParams(s, s));
         chip.addView(box, new LayoutParams(s, s));
-        TextView label = Ui.text(c, name, 15, Ui.TEXT);
+        TextView label = Ui.text(c, name, Ui.TYPE_LABEL, Ui.TEXT);
         label.setSingleLine(true);
         label.setPadding(Ui.dp(c, 8), 0, 0, 0);
         chip.addView(label);
@@ -600,7 +600,7 @@ final class SearchPanel extends LinearLayout {
         clearAll.setVisibility(list.isEmpty() ? GONE : VISIBLE);
         if (list.isEmpty()) {
             TextView none = Ui.text(c, "Your searches show here, so you can repeat them with one tap. "
-                    + "Tap the X to remove one. Long press a preset to see its keyword.", 13, Ui.MUTED);
+                    + "Tap the X to remove one. Long press a preset to see its keyword.", Ui.TYPE_CAPTION, Ui.MUTED);
             none.setPadding(Ui.dp(c, 16), Ui.dp(c, 4), Ui.dp(c, 16), 0);
             recent.addView(none);
             return;
@@ -618,7 +618,7 @@ final class SearchPanel extends LinearLayout {
             icon.setImageDrawable(new Icon(Icon.Kind.CLOCK, Ui.MUTED));
             int s = Ui.dp(c, 18);
             row.addView(icon, new LayoutParams(s, s));
-            TextView t = Ui.text(c, text, 17, Ui.TEXT);
+            TextView t = Ui.text(c, text, Ui.TYPE_BODY, Ui.TEXT);
             t.setSingleLine(true);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.setPadding(Ui.dp(c, 12), 0, 0, 0);

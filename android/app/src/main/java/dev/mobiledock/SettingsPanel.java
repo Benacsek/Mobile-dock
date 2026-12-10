@@ -138,21 +138,21 @@ final class SettingsPanel extends android.widget.ScrollView {
         if (pcName != null && !pcConnected) {
             // The orange dot on the gear leads here, so say what is wrong and what to try.
             TextView why = Ui.text(c, pcStatus + ". The phone keeps trying by itself. Check that the PC is on, "
-                    + "Mobile Dock runs on it, and both are on the same Wi-Fi or the USB cable is in.", 13, Ui.SIGNAL);
+                    + "Mobile Dock runs on it, and both are on the same Wi-Fi or the USB cable is in.", Ui.TYPE_CAPTION, Ui.SIGNAL);
             why.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), 0);
             body.addView(why);
         }
         body.addView(new View(c), new LinearLayout.LayoutParams(1, Ui.dp(c, 20)));
         LinearLayout card = Ui.card(c);
-        card.addView(groupRow(c, Icon.Kind.SUN, 0xFF0088FF, DISPLAY,
+        card.addView(groupRow(c, Icon.Kind.SUN, Ui.PLAIN, DISPLAY,
                 Ui.THEME_NAMES[Math.max(0, Math.min(2, prefs.getInt(Ui.PREF_THEME, 0)))]));
         card.addView(Ui.hairline(c, 54));
-        card.addView(groupRow(c, Icon.Kind.MOON, 0xFF6155F5, IDLE, idleSummary()));
+        card.addView(groupRow(c, Icon.Kind.MOON, Ui.PLAIN, IDLE, idleSummary()));
         card.addView(Ui.hairline(c, 54));
-        card.addView(groupRow(c, Icon.Kind.SPEAKER, 0xFFFF2D55, BUTTONS,
+        card.addView(groupRow(c, Icon.Kind.SPEAKER, Ui.PLAIN, BUTTONS,
                 "Vibrate: " + Haptics.LEVEL_NAMES[levelIndex(Haptics.length(prefs))]));
         card.addView(Ui.hairline(c, 54));
-        card.addView(groupRow(c, Icon.Kind.REFRESH, 0xFF8E8E93, UPDATES, UpdatesPanel.phoneVersion(c)));
+        card.addView(groupRow(c, Icon.Kind.REFRESH, Ui.PLAIN, UPDATES, UpdatesPanel.phoneVersion(c)));
         body.addView(card);
     }
 
@@ -217,7 +217,7 @@ final class SettingsPanel extends android.widget.ScrollView {
             dot.setBackground(d);
             holder.addView(dot, dlp);
             s.addView(holder, new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36)));
-            TextView name = Ui.text(c, Ui.ACCENT_NAMES[i], 12, i == chosen ? Ui.TEXT : Ui.MUTED);
+            TextView name = Ui.text(c, Ui.ACCENT_NAMES[i], Ui.TYPE_CAPTION, i == chosen ? Ui.TEXT : Ui.MUTED);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Ui.dp(c, 4);
@@ -245,7 +245,7 @@ final class SettingsPanel extends android.widget.ScrollView {
 
         body.addView(Ui.header(c, "Apps"));
         LinearLayout apps = Ui.card(c);
-        apps.addView(switchRow(c, Icon.Kind.APPS, 0xFFFF8D28, "Labels under app icons", "labels", Ui.LABELS));
+        apps.addView(switchRow(c, Icon.Kind.APPS, Ui.PLAIN, "Labels under app icons", "labels", Ui.LABELS));
         body.addView(apps);
     }
 
@@ -273,7 +273,7 @@ final class SettingsPanel extends android.widget.ScrollView {
             holder.addView(ring, new android.widget.FrameLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36)));
             holder.addView(dot, new android.widget.FrameLayout.LayoutParams(Ui.dp(c, 30), Ui.dp(c, 30), Gravity.CENTER));
             s.addView(holder, new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36)));
-            TextView name = Ui.text(c, NightView.COLOR_NAMES[i], 12, i == chosen ? Ui.TEXT : Ui.MUTED);
+            TextView name = Ui.text(c, NightView.COLOR_NAMES[i], Ui.TYPE_CAPTION, i == chosen ? Ui.TEXT : Ui.MUTED);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Ui.dp(c, 4);
@@ -335,7 +335,7 @@ final class SettingsPanel extends android.widget.ScrollView {
         }
         body.addView(sides);
         TextView note = Ui.text(c, "Check up to " + NightView.MAX_SIDE + ". The arrows set the order. One or two "
-                + "sit one above the other. With three, the first is wide on top. Four share a grid.", 13, Ui.MUTED);
+                + "sit one above the other. With three, the first is wide on top. Four share a grid.", Ui.TYPE_CAPTION, Ui.MUTED);
         note.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), 0);
         body.addView(note);
 
@@ -436,7 +436,7 @@ final class SettingsPanel extends android.widget.ScrollView {
 
         body.addView(Ui.header(c, "Phone buttons"));
         LinearLayout phone = Ui.card(c);
-        phone.addView(switchRow(c, Icon.Kind.SPEAKER, 0xFFFF2D55, "Volume buttons control the PC", PREF_VOLUME_KEYS,
+        phone.addView(switchRow(c, Icon.Kind.SPEAKER, Ui.PLAIN, "Volume buttons control the PC", PREF_VOLUME_KEYS,
                 prefs.getBoolean(PREF_VOLUME_KEYS, true)));
         body.addView(phone);
     }
@@ -474,7 +474,7 @@ final class SettingsPanel extends android.widget.ScrollView {
                 if (value && c instanceof MainActivity) ((MainActivity) c).explainWakePermissions();
             }
         });
-        return Ui.listRow(c, Icon.Kind.POWER, 0xFF34C759, "Start with the PC", sw);
+        return Ui.listRow(c, Icon.Kind.POWER, Ui.PLAIN, "Start with the PC", sw);
     }
 
     private LinearLayout switchRow(Context c, Icon.Kind kind, int color, String label, final String key, boolean on) {

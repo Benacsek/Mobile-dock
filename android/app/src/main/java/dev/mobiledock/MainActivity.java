@@ -535,12 +535,11 @@ public final class MainActivity extends Activity implements DockClient.Listener 
 
         int cardPad = Ui.dp(this, 18);
         LinearLayout left = Ui.column(this);
-        left.setBackground(Ui.rounded(this, Ui.SURFACE, 18));
+        left.setBackground(Ui.rounded(this, Ui.SURFACE, Ui.RADIUS_L));
         left.setPadding(cardPad, cardPad, cardPad, Ui.dp(this, 12));
         TextView title = Ui.title(this, "Connect to your PC");
-        Ui.fitLabel(title, 26);
         left.addView(title, Ui.fillWidth(this, 0));
-        connectStatus = Ui.text(this, "Looking for PCs on this Wi-Fi", 15, Ui.MUTED);
+        connectStatus = Ui.text(this, "Looking for PCs on this Wi-Fi", Ui.TYPE_LABEL, Ui.MUTED);
         connectStatus.setPadding(Ui.dp(this, 4), 0, 0, Ui.dp(this, 6));
         left.addView(connectStatus);
         ScrollView scroll = new ScrollView(this);
@@ -566,7 +565,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         other.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
         // The card is the full height, like the one on the left, so the two cards line up top and bottom.
         ScrollView rightScroll = new ScrollView(this);
-        rightScroll.setBackground(Ui.rounded(this, Ui.SURFACE, 18));
+        rightScroll.setBackground(Ui.rounded(this, Ui.SURFACE, Ui.RADIUS_L));
         rightScroll.addView(other);
         page.addView(rightScroll, Ui.weight(2f));
         connectRight = rightScroll;
@@ -589,15 +588,15 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         watchStatus = null;
         int side = Ui.dp(this, 16);
         if (which == OTHER_LIST) {
-            TextView head = Ui.strong(this, "Other ways to connect", 17, Ui.TEXT);
+            TextView head = Ui.strong(this, "Other ways to connect", Ui.TYPE_BODY, Ui.TEXT);
             head.setPadding(side, Ui.dp(this, 4), side, Ui.dp(this, 6));
             other.addView(head);
             String last = store.lastHost().equals("127.0.0.1") ? "" : store.lastHost();
-            other.addView(otherRow(Icon.Kind.GLOBE, 0xFF0088FF, "Enter address", last, OTHER_ADDRESS));
+            other.addView(otherRow(Icon.Kind.GLOBE, Ui.PLAIN, "Enter address", last, OTHER_ADDRESS));
             other.addView(Ui.hairline(this, 54));
-            other.addView(otherRow(Icon.Kind.USB, 0xFF8E8E93, "USB cable", "", OTHER_USB));
+            other.addView(otherRow(Icon.Kind.USB, Ui.PLAIN, "USB cable", "", OTHER_USB));
             other.addView(Ui.hairline(this, 54));
-            other.addView(otherRow(Icon.Kind.POWER, 0xFF34C759, "Start with the PC",
+            other.addView(otherRow(Icon.Kind.POWER, Ui.PLAIN, "Start with the PC",
                     WatchService.enabled(this) ? "On" : "Off", OTHER_START));
             other.addView(Ui.hairline(this, 0));
             LinearLayout forget = Ui.listRow(this, null, 0, "Forget paired PCs", null);
@@ -620,7 +619,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             }
         }));
         if (which == OTHER_ADDRESS) {
-            body.addView(Ui.strong(this, "Enter address", 20, Ui.TEXT), Ui.fillWidth(this, 4));
+            body.addView(Ui.strong(this, "Enter address", Ui.TYPE_BODY, Ui.TEXT), Ui.fillWidth(this, 4));
             LinearLayout addrRow = Ui.row(this);
             addressField = new EditText(this);
             Ui.searchField(this, addressField, "192.168.1.20");
@@ -637,11 +636,11 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             });
             addrRow.addView(go, Ui.wrap(this, 4));
             body.addView(addrRow, Ui.fillWidth(this, 4));
-            body.addView(Ui.text(this, "The PC window shows its address under Pair a phone.", 13, Ui.MUTED),
+            body.addView(Ui.text(this, "The PC window shows its address under Pair a phone.", Ui.TYPE_CAPTION, Ui.MUTED),
                     Ui.fillWidth(this, 4));
         } else if (which == OTHER_USB) {
-            body.addView(Ui.strong(this, "USB cable", 20, Ui.TEXT), Ui.fillWidth(this, 4));
-            body.addView(Ui.text(this, "Turn on USB debugging, plug in, then click Enable USB on the PC. Needs Android 5.0 or newer. On older phones, use USB tethering and connect by address.", 13, Ui.MUTED), Ui.fillWidth(this, 4));
+            body.addView(Ui.strong(this, "USB cable", Ui.TYPE_BODY, Ui.TEXT), Ui.fillWidth(this, 4));
+            body.addView(Ui.text(this, "Turn on USB debugging, plug in, then click Enable USB on the PC. Needs Android 5.0 or newer. On older phones, use USB tethering and connect by address.", Ui.TYPE_CAPTION, Ui.MUTED), Ui.fillWidth(this, 4));
             Button usb = Ui.button(this, "Connect over USB");
             usb.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -651,7 +650,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             });
             body.addView(usb, Ui.wrap(this, 4));
         } else {
-            body.addView(Ui.strong(this, "Start with the PC", 20, Ui.TEXT), Ui.fillWidth(this, 4));
+            body.addView(Ui.strong(this, "Start with the PC", Ui.TYPE_BODY, Ui.TEXT), Ui.fillWidth(this, 4));
             buildStartWithPc(body);
         }
         other.addView(body);
@@ -670,7 +669,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             // The name had a zero width with a weight in the row. In a column that would wrap every letter.
             texts.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
-            TextView sub = Ui.text(this, value, 13, Ui.MUTED);
+            TextView sub = Ui.text(this, value, Ui.TYPE_CAPTION, Ui.MUTED);
             sub.setSingleLine(true);
             sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
             texts.addView(sub);
@@ -714,9 +713,9 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             }
         });
         right.addView(lockBox, Ui.fillWidth(this, 2));
-        right.addView(Ui.text(this, "The phone turns its screen on and connects when your PC starts. Works best while the phone charges. Over the lock screen, anyone near the phone can control your PC.", 12, Ui.MUTED), Ui.fillWidth(this, 4));
-        watchStatus = Ui.text(this, "", 13, Ui.TEXT);
-        watchStatus.setBackground(Ui.rounded(this, Ui.SURFACE_HI, 10));
+        right.addView(Ui.text(this, "The phone turns its screen on and connects when your PC starts. Works best while the phone charges. Over the lock screen, anyone near the phone can control your PC.", Ui.TYPE_CAPTION, Ui.MUTED), Ui.fillWidth(this, 4));
+        watchStatus = Ui.text(this, "", Ui.TYPE_CAPTION, Ui.TEXT);
+        watchStatus.setBackground(Ui.rounded(this, Ui.SURFACE_HI, Ui.RADIUS_M));
         int sp = Ui.dp(this, 10);
         watchStatus.setPadding(sp, sp, sp, sp);
         right.addView(watchStatus, Ui.fillWidth(this, 4));
@@ -734,7 +733,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         showLog.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                TextView t = Ui.text(MainActivity.this, WatchService.logText(MainActivity.this), 12, Ui.TEXT);
+                TextView t = Ui.text(MainActivity.this, WatchService.logText(MainActivity.this), Ui.TYPE_CAPTION, Ui.TEXT);
                 int p = Ui.dp(MainActivity.this, 16);
                 t.setPadding(p, p, p, p);
                 t.setTextIsSelectable(true);
@@ -884,7 +883,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             row.setMinimumHeight(Ui.dp(this, 48));
             row.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), 0, Ui.dp(this, 4));
             View tile = new View(this);
-            tile.setBackground(Ui.rounded(this, Ui.SURFACE_HI, 8));
+            tile.setBackground(Ui.rounded(this, Ui.SURFACE_HI, Ui.RADIUS_S));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
             tlp.rightMargin = Ui.dp(this, 12);
             row.addView(tile, tlp);
@@ -945,13 +944,13 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             for (int i = 0; i < steps.length; i++) {
                 LinearLayout row = Ui.row(this);
                 row.setMinimumHeight(Ui.dp(this, 40));
-                TextView n = Ui.strong(this, String.valueOf(i + 1), 15, Ui.ACCENT);
+                TextView n = Ui.strong(this, String.valueOf(i + 1), Ui.TYPE_LABEL, Ui.ACCENT);
                 n.setGravity(Gravity.CENTER);
-                n.setBackground(Ui.rounded(this, Ui.SURFACE_HI, 14));
+                n.setBackground(Ui.rounded(this, Ui.SURFACE_HI, Ui.RADIUS_M));
                 LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28));
                 nlp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 12), 0);
                 row.addView(n, nlp);
-                row.addView(Ui.text(this, steps[i], 15, Ui.TEXT), new LinearLayout.LayoutParams(0,
+                row.addView(Ui.text(this, steps[i], Ui.TYPE_LABEL, Ui.TEXT), new LinearLayout.LayoutParams(0,
                         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 hostList.addView(row);
             }
@@ -961,7 +960,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         for (int i = 0; i < found.size(); i++) {
             final Discovery.Host h = found.get(i);
             final boolean paired = store.isPaired(h.id) || Demo.on && h.id.equals("demo-paired");
-            LinearLayout row = Kit.navRow(this, Icon.Kind.MONITOR, paired ? Ui.ACCENT : 0xFF8E8E93, h.name,
+            LinearLayout row = Kit.navRow(this, Icon.Kind.MONITOR, paired ? Ui.ACCENT : Ui.PLAIN, h.name,
                     paired ? "Paired" : "New", new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
@@ -1078,8 +1077,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         int pad = Ui.dp(this, 10);
         dock.setPadding(pad, pad, pad, Ui.dp(this, 6));
 
-        dockBanner = Ui.text(this, "", 14, Ui.TEXT);
-        dockBanner.setBackground(Ui.rounded(this, Ui.DANGER, 12));
+        dockBanner = Ui.text(this, "", Ui.TYPE_LABEL, Ui.TEXT);
+        dockBanner.setBackground(Ui.rounded(this, Ui.DANGER, Ui.RADIUS_M));
         dockBanner.setGravity(Gravity.CENTER);
         dockBanner.setPadding(pad, pad, pad, pad);
         dockBanner.setVisibility(View.GONE);
@@ -1242,11 +1241,11 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         dot.setMargins(Ui.dp(this, 6), 0, Ui.dp(this, 8), 0);
         head.addView(sideDot, dot);
         LinearLayout names = Ui.column(this);
-        sideName = Ui.strong(this, client.hostName.length() > 0 ? client.hostName : "Your PC", 15, Ui.TEXT);
+        sideName = Ui.strong(this, client.hostName.length() > 0 ? client.hostName : "Your PC", Ui.TYPE_LABEL, Ui.TEXT);
         sideName.setSingleLine(true);
         sideName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         names.addView(sideName);
-        sideStatus = Ui.text(this, "Wi-Fi", 12, Ui.MUTED);
+        sideStatus = Ui.text(this, "Wi-Fi", Ui.TYPE_CAPTION, Ui.MUTED);
         sideStatus.setSingleLine(true);
         names.addView(sideStatus);
         head.addView(names, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -1286,8 +1285,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(this, 21), Ui.dp(this, 21));
             ilp.rightMargin = Ui.dp(this, 12);
             row.addView(icon, ilp);
-            TextView label = Ui.text(this, SIDEBAR_NAMES[i], 17, Ui.TEXT);
-            Ui.fitLabel(label, 17);
+            TextView label = Ui.text(this, SIDEBAR_NAMES[i], Ui.TYPE_BODY, Ui.TEXT);
+            Ui.fitLabel(label, Ui.TYPE_BODY);
             row.addView(label);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override

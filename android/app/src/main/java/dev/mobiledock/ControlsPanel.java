@@ -44,15 +44,14 @@ final class ControlsPanel extends ScrollView {
         // Six tiles in two rows fit a landscape phone without scrolling. Six list rows did not.
         LinearLayout left = Ui.column(c);
         left.addView(Ui.header(c, "This PC"));
-        LinearLayout pc = Ui.card(c);
-        pc.setPadding(Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6));
+        LinearLayout pc = Ui.column(c);
         View[] tiles = {
-            control(c, Icon.Kind.LOCK, 0xFF8E8E93, "Lock", "system", "lock", null),
-            control(c, Icon.Kind.MONITOR, 0xFF6155F5, "Screen off", "system", "display_off", null),
-            control(c, Icon.Kind.MOON, 0xFF6155F5, "Sleep", "system", "sleep", "Put the PC to sleep?"),
-            control(c, Icon.Kind.APPS, 0xFF0088FF, "Show desktop", "system", "desktop", null),
-            control(c, Icon.Kind.CHART, 0xFF34C759, "Task Manager", "system", "task_manager", null),
-            tile(c, Icon.Kind.CAMERA, 0xFFFF8D28, "Capture", new OnClickListener() {
+            control(c, Icon.Kind.LOCK, "Lock", "system", "lock", null),
+            control(c, Icon.Kind.MONITOR, "Screen off", "system", "display_off", null),
+            control(c, Icon.Kind.MOON, "Sleep", "system", "sleep", "Put the PC to sleep?"),
+            control(c, Icon.Kind.APPS, "Show desktop", "system", "desktop", null),
+            control(c, Icon.Kind.CHART, "Task Manager", "system", "task_manager", null),
+            Ui.tile(c, Icon.Kind.CAMERA, "Capture", new OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     openCapture.run();
@@ -61,10 +60,7 @@ final class ControlsPanel extends ScrollView {
         };
         for (int r = 0; r < 2; r++) {
             LinearLayout line = Ui.row(c);
-            for (int i = 0; i < 3; i++) {
-                line.addView(tiles[r * 3 + i], new LinearLayout.LayoutParams(0,
-                        LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-            }
+            for (int i = 0; i < 3; i++) line.addView(tiles[r * 3 + i], Ui.cell(c, i, 3, Ui.dp(c, 84)));
             pc.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
         }
@@ -89,7 +85,7 @@ final class ControlsPanel extends ScrollView {
         off.addView(shutDown);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
-        olp.topMargin = Ui.dp(c, 12);
+        olp.topMargin = Ui.dp(c, Ui.SPACE_S);
         left.addView(off, olp);
         columns.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -149,7 +145,7 @@ final class ControlsPanel extends ScrollView {
             rows.clear();
             mixerRows.removeAllViews();
             TextView none = Ui.text(c, r.optBoolean("ok") ? "No app is playing sound right now."
-                    : r.optString("error", "The mixer is not available."), 13, Ui.MUTED);
+                    : r.optString("error", "The mixer is not available."), Ui.TYPE_CAPTION, Ui.MUTED);
             none.setPadding(Ui.dp(c, 16), Ui.dp(c, 14), Ui.dp(c, 16), Ui.dp(c, 14));
             mixerRows.addView(none);
             return;
@@ -190,10 +186,10 @@ final class ControlsPanel extends ScrollView {
         }
     }
 
-    /** A square tile: a colored icon over its name, like Control Center. A few ask before they act. */
-    private LinearLayout control(final Context c, Icon.Kind kind, int color, String label, final String cmd,
+    /** A tile that runs a PC action. A few ask before they act. */
+    private LinearLayout control(final Context c, Icon.Kind kind, String label, final String cmd,
                                  final String action, final String confirm) {
-        return tile(c, kind, color, label, new OnClickListener() {
+        return Ui.tile(c, kind, label, new OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (confirm == null) {
@@ -209,31 +205,6 @@ final class ControlsPanel extends ScrollView {
                         }).setNegativeButton("Cancel", null).show();
             }
         });
-    }
-
-    private static LinearLayout tile(Context c, Icon.Kind kind, int color, String label, OnClickListener click) {
-        LinearLayout t = Ui.column(c);
-        t.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        t.setMinimumHeight(Ui.dp(c, 84));
-        t.setPadding(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 8));
-        t.setBackground(Ui.pressable(c, 0x00000000, Ui.PRESSED, 14));
-        t.setClickable(true);
-        t.setOnClickListener(click);
-        Kit.springy(t);
-        t.setContentDescription(label);
-        View icon = Ui.iconTile(c, kind, color);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36));
-        ilp.bottomMargin = Ui.dp(c, 6);
-        t.addView(icon, ilp);
-        TextView name = Ui.text(c, label, 13, Ui.TEXT);
-        Ui.fitLabel(name, 13);
-        name.setSingleLine(false);
-        name.setMaxLines(2);  // "Show desktop" and "Task Manager" wrap instead of ending in "…"
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setGravity(Gravity.CENTER);
-        t.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        return t;
     }
 
     private void send(String cmd, String action) {

@@ -138,7 +138,7 @@ final class ShortcutsPanel extends LinearLayout {
         padButton.setText((following ? "Auto: " : "") + pad.optString("name"));
         JSONArray tiles = pad.optJSONArray("tiles");
         if (tiles == null || tiles.length() == 0) {
-            TextView none = Ui.text(c, "This pad has no tiles yet. Add some in the PC window under Shortcut pads.", 14, Ui.MUTED);
+            TextView none = Ui.text(c, "This pad has no tiles yet. Add some in the PC window under Shortcut pads.", Ui.TYPE_LABEL, Ui.MUTED);
             none.setGravity(Gravity.CENTER);
             none.setPadding(0, Ui.dp(c, 40), 0, 0);
             grid.addView(none, Ui.fillWidth(c, 0));
@@ -151,14 +151,7 @@ final class ShortcutsPanel extends LinearLayout {
                 grid.addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 64)));
             }
             final int index = i;
-            TextView tile = Ui.strong(c, tiles.optJSONObject(i).optString("label"), 15, Ui.TEXT);
-            tile.setGravity(Gravity.CENTER);
-            tile.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0);
-            tile.setMaxLines(2);
-            tile.setBackground(Ui.pressable(c, Ui.SURFACE, Ui.PRESSED, 16));
-            tile.setClickable(true);
-            Kit.springy(tile);
-            tile.setOnClickListener(new OnClickListener() {
+            LinearLayout tile = Ui.tile(c, null, tiles.optJSONObject(i).optString("label"), new OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     run(pad.optString("id"), index);

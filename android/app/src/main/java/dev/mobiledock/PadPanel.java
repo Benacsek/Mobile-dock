@@ -35,9 +35,9 @@ final class PadPanel extends LinearLayout {
         setOrientation(VERTICAL);
         slop = Ui.dp(c, 8);
 
-        TextView pad = Ui.text(c, "Tap to click. Two fingers to scroll or right click.", 14, Ui.MUTED);
+        TextView pad = Ui.text(c, "Tap to click. Two fingers to scroll or right click.", Ui.TYPE_LABEL, Ui.MUTED);
         pad.setGravity(Gravity.CENTER);
-        pad.setBackground(Ui.rounded(c, Ui.SURFACE, 16));
+        pad.setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_L));
         pad.setOnTouchListener(new OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent e) {

@@ -133,7 +133,7 @@ final class FileSender {
             return;
         }
         busy = true;
-        final TextView text = Ui.text(activity, "Preparing", 15, Ui.TEXT);
+        final TextView text = Ui.text(activity, "Preparing", Ui.TYPE_LABEL, Ui.TEXT);
         int p = Ui.dp(activity, 20);
         text.setPadding(p, p, p, p);
         final AlertDialog dialog = new AlertDialog.Builder(activity)

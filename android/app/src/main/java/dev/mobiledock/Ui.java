@@ -37,6 +37,18 @@ final class Ui {
     static boolean LABELS = true;
 
     /**
+     * The type scale. Every label in the app uses one of these four sizes, in sp. Only the Playing title,
+     * the idle screen and icon glyphs size themselves to their space.
+     */
+    static final float TYPE_TITLE = 28, TYPE_BODY = 17, TYPE_LABEL = 15, TYPE_CAPTION = 13;
+    /** Spacing steps in dp. Gaps and padding in shared pieces use these. */
+    static final int SPACE_XS = 4, SPACE_S = 8, SPACE_M = 12, SPACE_L = 16, SPACE_XL = 24;
+    /** Corner radii in dp: icon squares, tiles and keys, cards. Buttons and fields are capsules: half their height. */
+    static final float RADIUS_S = 8, RADIUS_M = 14, RADIUS_L = 20;
+    /** Pass as an icon color for the neutral icon square. Color is kept for meaning, such as red for Shut down. */
+    static final int PLAIN = 0;
+
+    /**
      * Apple's system colors, light then dark, adjusted for contrast: each one reaches 4.5 to 1 as text on
      * every card and button fill of its mode, the WCAG AA level for normal text.
      */
@@ -212,11 +224,11 @@ final class Ui {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
     }
 
-    /** Apple's Large Title: 34, bold, left aligned. Large text makes it at most 15 percent bigger. */
+    /** The page title: bold, left aligned. Large text makes it at most 15 percent bigger. */
     static TextView title(Context c, String s) {
-        TextView t = text(c, s, 34, TEXT);
+        TextView t = text(c, s, TYPE_TITLE, TEXT);
         t.setTypeface(bold());
-        fitLabel(t, 34);
+        fitLabel(t, TYPE_TITLE);
         t.setPadding(dp(c, 4), 0, 0, dp(c, 2));
         return t;
     }
@@ -246,15 +258,15 @@ final class Ui {
 
     /** Section header above a grouped card, in sentence case: "Volume mixer". */
     static TextView header(Context c, String s) {
-        TextView t = strong(c, s, 15, TEXT);
-        t.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 6));
+        TextView t = strong(c, s, TYPE_LABEL, TEXT);
+        t.setPadding(dp(c, SPACE_L), dp(c, SPACE_M), dp(c, SPACE_L), dp(c, 6));
         return t;
     }
 
     /** A grouped list card: rows inside are separated by hairlines that start after the icon. */
     static LinearLayout card(Context c) {
         LinearLayout l = column(c);
-        l.setBackground(rounded(c, SURFACE, 20));
+        l.setBackground(rounded(c, SURFACE, RADIUS_L));
         return l;
     }
 
@@ -268,13 +280,17 @@ final class Ui {
         return v;
     }
 
-    /** A colored rounded square with a white line icon, like the icons in iOS Settings. */
+    /**
+     * A rounded square with a line icon. PLAIN gives the neutral square: a gray fill and an icon in the text
+     * color. Any other color fills the square and the icon turns white. Use a color only when it means
+     * something, such as red for Shut down.
+     */
     static View iconTile(Context c, Icon.Kind kind, int color) {
         ImageView v = new ImageView(c);
-        v.setImageDrawable(new Icon(kind, 0xFFFFFFFF, true));
-        int p = dp(c, 4);  // the glyph fills about 60 percent of the square, like iOS Settings
+        v.setImageDrawable(new Icon(kind, color == PLAIN ? TEXT : 0xFFFFFFFF, true));
+        int p = dp(c, 4);  // the glyph fills about 60 percent of the square
         v.setPadding(p, p, p, p);
-        v.setBackground(rounded(c, color, 8));
+        v.setBackground(rounded(c, color == PLAIN ? SURFACE_HI : color, RADIUS_S));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 30), dp(c, 30));
         lp.rightMargin = dp(c, 12);
         v.setLayoutParams(lp);
@@ -291,7 +307,7 @@ final class Ui {
         row.setPadding(dp(c, 12), dp(c, 4), dp(c, 14), dp(c, 4));
         if (kind != null) row.addView(iconTile(c, kind, tileColor));
         else row.setPadding(dp(c, 16), dp(c, 4), dp(c, 14), dp(c, 4));
-        TextView t = text(c, label, 17, TEXT);
+        TextView t = text(c, label, TYPE_BODY, TEXT);
         row.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (end != null) row.addView(end);
         return row;
@@ -299,7 +315,7 @@ final class Ui {
 
     /** Gray value text at the end of a row, such as "Automatic". */
     static TextView value(Context c, String s) {
-        TextView t = text(c, s, 17, MUTED);
+        TextView t = text(c, s, TYPE_BODY, MUTED);
         t.setPadding(dp(c, 8), 0, 0, 0);
         return t;
     }
@@ -331,7 +347,7 @@ final class Ui {
         b.setTextColor(ACCENT);
         b.setAllCaps(false);
         b.setTypeface(semibold());
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, TYPE_BODY);
         b.setBackground(pressable(c, SURFACE_HI, PRESSED, 24));
         b.setMinHeight(dp(c, 44));
         b.setMinimumHeight(dp(c, 44));
@@ -348,12 +364,50 @@ final class Ui {
         // White on the accent while a modifier such as Ctrl is held down.
         b.setTextColor(new android.content.res.ColorStateList(
                 new int[][] {{android.R.attr.state_selected}, {}}, new int[] {0xFFFFFFFF, TEXT}));
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, TYPE_LABEL);
         b.setSingleLine(true);
         b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        b.setBackground(pressable(c, SURFACE, PRESSED, 12));
+        b.setBackground(tileBackground(c));
         b.setPadding(dp(c, 6), 0, dp(c, 6), 0);
         return b;
+    }
+
+    /** The one tile material: a card-colored rounded rectangle that darkens while pressed. */
+    static Drawable tileBackground(Context c) {
+        return pressable(c, SURFACE, PRESSED, RADIUS_M);
+    }
+
+    /**
+     * A tile: an optional icon over its label, on the tile material. Apps, Shortcuts, Controls and the keys
+     * on Functions all use this material, so every pressable square in the app looks and moves the same.
+     * Without an icon the label is bold and may take two lines, like a shortcut.
+     */
+    static LinearLayout tile(Context c, Icon.Kind kind, String label, View.OnClickListener click) {
+        LinearLayout t = column(c);
+        t.setGravity(Gravity.CENTER);
+        int p = dp(c, SPACE_S);
+        t.setPadding(p, p, p, p);
+        t.setBackground(tileBackground(c));
+        t.setClickable(true);
+        t.setOnClickListener(click);
+        t.setContentDescription(label);
+        Kit.springy(t);
+        if (kind != null) {
+            ImageView icon = new ImageView(c);
+            icon.setImageDrawable(new Icon(kind, TEXT));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(c, 26), dp(c, 26));
+            ilp.bottomMargin = dp(c, SPACE_S);
+            t.addView(icon, ilp);
+        }
+        TextView name = kind != null ? text(c, label, TYPE_CAPTION, TEXT) : strong(c, label, TYPE_LABEL, TEXT);
+        fitLabel(name, kind != null ? TYPE_CAPTION : TYPE_LABEL);
+        name.setSingleLine(false);
+        name.setMaxLines(2);  // "Show desktop" and "Zoom to selection" wrap instead of ending in "…"
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER);
+        t.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        return t;
     }
 
     static Button accentButton(Context c, String label) {
@@ -370,7 +424,7 @@ final class Ui {
         field.setTextColor(TEXT);
         field.setHintTextColor(MUTED);
         field.setTypeface(regular());
-        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, TYPE_BODY);
         field.setBackground(rounded(c, SURFACE_HI, 22));
         Icon glass = new Icon(Icon.Kind.SEARCH, MUTED);
         int s = dp(c, 17);

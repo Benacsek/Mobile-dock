@@ -30,7 +30,7 @@ final class CapturePanel extends ScrollView {
         LinearLayout page = Ui.column(c);
         addView(page);
         // Opened from Controls, so a back link sits above the title, like iOS.
-        TextView up = Ui.text(c, "\u2039 Controls", 17, Ui.ACCENT);
+        TextView up = Ui.text(c, "\u2039 Controls", Ui.TYPE_BODY, Ui.ACCENT);
         up.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 12), 0);
         up.setClickable(true);
         up.setOnClickListener(new OnClickListener() {
@@ -49,14 +49,14 @@ final class CapturePanel extends ScrollView {
         LinearLayout left = Ui.column(c);
         left.addView(Ui.header(c, "On the PC"));
         LinearLayout pc = Ui.card(c);
-        pc.addView(row(c, Icon.Kind.CAMERA, 0xFF8E8E93, "Screenshot", new OnClickListener() {
+        pc.addView(row(c, Icon.Kind.CAMERA, Ui.PLAIN, "Screenshot", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 actions.screenshot();
             }
         }));
         pc.addView(Ui.hairline(c, 54));
-        pc.addView(row(c, Icon.Kind.SCISSORS, 0xFF0088FF, "Snip a region", new OnClickListener() {
+        pc.addView(row(c, Icon.Kind.SCISSORS, Ui.PLAIN, "Snip a region", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 // Opens the snipping bar on Windows. The result goes to the PC clipboard.
@@ -64,7 +64,7 @@ final class CapturePanel extends ScrollView {
             }
         }));
         pc.addView(Ui.hairline(c, 54));
-        recordTile = row(c, Icon.Kind.RECORD, 0xFFFF383C, "Record the screen", new OnClickListener() {
+        recordTile = row(c, Icon.Kind.RECORD, Ui.PLAIN, "Record the screen", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 actions.toggleRecording();
@@ -82,14 +82,14 @@ final class CapturePanel extends ScrollView {
         LinearLayout right = Ui.column(c);
         right.addView(Ui.header(c, "From this phone"));
         LinearLayout send = Ui.card(c);
-        send.addView(row(c, Icon.Kind.PICTURE, 0xFF34C759, "Picture to clipboard", new OnClickListener() {
+        send.addView(row(c, Icon.Kind.PICTURE, Ui.PLAIN, "Picture to clipboard", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 actions.pick(true);
             }
         }));
         send.addView(Ui.hairline(c, 54));
-        send.addView(row(c, Icon.Kind.FILE, 0xFF0088FF, "Files to Downloads", new OnClickListener() {
+        send.addView(row(c, Icon.Kind.FILE, Ui.PLAIN, "Files to Downloads", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 actions.pick(false);
@@ -101,14 +101,14 @@ final class CapturePanel extends ScrollView {
         clipHead.setPadding(clipHead.getPaddingLeft(), Ui.dp(c, 8), clipHead.getPaddingRight(), clipHead.getPaddingBottom());
         right.addView(clipHead);
         LinearLayout clip = Ui.card(c);
-        clip.addView(row(c, Icon.Kind.CLIPBOARD, 0xFFFF8D28, "Phone to PC", new OnClickListener() {
+        clip.addView(row(c, Icon.Kind.CLIPBOARD, Ui.PLAIN, "Phone to PC", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 copyToPc(client);
             }
         }));
         clip.addView(Ui.hairline(c, 54));
-        clip.addView(row(c, Icon.Kind.CLIPBOARD, 0xFFFF8D28, "PC to phone", new OnClickListener() {
+        clip.addView(row(c, Icon.Kind.CLIPBOARD, Ui.PLAIN, "PC to phone", new OnClickListener() {
             @Override
             public void onClick(View v) {
                 copyFromPc(client);
@@ -177,8 +177,10 @@ final class CapturePanel extends ScrollView {
     }
 
     void setRecording(boolean on) {
-        ((ImageView) recordTile.getChildAt(0)).setImageDrawable(
-                new Icon(on ? Icon.Kind.STOP : Icon.Kind.RECORD, 0xFFFFFFFF, true));
+        // Red only while it records: color means something is happening.
+        ImageView icon = (ImageView) recordTile.getChildAt(0);
+        icon.setImageDrawable(new Icon(on ? Icon.Kind.STOP : Icon.Kind.RECORD, on ? 0xFFFFFFFF : Ui.TEXT, true));
+        icon.setBackground(Ui.rounded(getContext(), on ? Ui.DANGER : Ui.SURFACE_HI, Ui.RADIUS_S));
         TextView label = (TextView) recordTile.getChildAt(1);
         label.setText(on ? "Stop recording" : "Record the screen");
         label.setTextColor(on ? Ui.DANGER : Ui.TEXT);

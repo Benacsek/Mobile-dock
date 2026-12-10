@@ -72,7 +72,7 @@ final class VolumeRow extends LinearLayout {
             return;
         }
         setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 4), 0);
-        TextView label = Ui.text(c, name, 15, Ui.TEXT);
+        TextView label = Ui.text(c, name, Ui.TYPE_LABEL, Ui.TEXT);
         label.setSingleLine(true);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         // The name gets a bit more room than the slider, so "System sounds" fits. Longer names end in "…".

@@ -83,12 +83,12 @@ final class AppsPanel extends LinearLayout {
         // The PC name now shows in the sidebar. The chip stays built but hidden, so setPc keeps working.
         LinearLayout pc = Ui.row(c);
         pc.setVisibility(GONE);
-        pc.setBackground(Ui.rounded(c, Ui.SURFACE, 12));
+        pc.setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_M));
         pc.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 12), Ui.dp(c, 4));
         pcDot = new View(c);
         pcDot.setBackground(Ui.rounded(c, Ui.SIGNAL, 4));
         pc.addView(pcDot, new LayoutParams(Ui.dp(c, 8), Ui.dp(c, 8)));
-        pcName = Ui.text(c, "", 13, Ui.SIGNAL);
+        pcName = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.SIGNAL);
         pcName.setSingleLine(true);
         pcName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         pcName.setMaxWidth(Ui.dp(c, 180));
@@ -97,7 +97,7 @@ final class AppsPanel extends LinearLayout {
         LayoutParams pclp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         pclp.leftMargin = Ui.dp(c, 12);
         header.addView(pc, pclp);
-        hint = Ui.text(c, "", 13, Ui.MUTED);
+        hint = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
         hint.setSingleLine(true);
         hint.setEllipsize(android.text.TextUtils.TruncateAt.END);
         hint.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0);
@@ -123,9 +123,9 @@ final class AppsPanel extends LinearLayout {
         header.addView(arrangeButton);
         top.addView(header);
 
-        removeZone = Ui.text(c, "Drop here to unpin", 16, Ui.TEXT);
+        removeZone = Ui.text(c, "Drop here to unpin", Ui.TYPE_BODY, Ui.TEXT);
         removeZone.setGravity(Gravity.CENTER);
-        removeZone.setBackground(Ui.rounded(c, Ui.DANGER, 10));
+        removeZone.setBackground(Ui.rounded(c, Ui.DANGER, Ui.RADIUS_M));
         removeZone.setVisibility(GONE);
         removeZone.setOnDragListener(new OnDragListener() {
             @Override
@@ -153,7 +153,7 @@ final class AppsPanel extends LinearLayout {
         top.addView(removeZone, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 56 * Ui.TILE_SCALE)));
         addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        empty = Ui.text(c, "No pinned apps yet. Tap + Add app.", 15, Ui.MUTED);
+        empty = Ui.text(c, "No pinned apps yet. Tap + Add app.", Ui.TYPE_LABEL, Ui.MUTED);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(0, Ui.dp(c, 40), 0, 0);
         addView(empty, Ui.fillWidth(c, 0));
@@ -236,7 +236,7 @@ final class AppsPanel extends LinearLayout {
         }
         // Room for two label lines at the phone's text size, the label margin and the tile padding.
         // With labels off in Settings, Display, the icons take that room.
-        int labelRoom = Ui.LABELS ? 2 * Ui.text(c, "Ag", 12, Ui.TEXT).getLineHeight() + Ui.dp(c, 18) : Ui.dp(c, 12);
+        int labelRoom = Ui.LABELS ? 2 * Ui.text(c, "Ag", Ui.TYPE_CAPTION, Ui.TEXT).getLineHeight() + Ui.dp(c, 18) : Ui.dp(c, 12);
         rowPx = Math.max(rowPx, Ui.dp(c, 36) + labelRoom);  // large text: rows grow and the grid scrolls
         iconPx = Math.max(Ui.dp(c, 36), Math.min(Ui.dp(c, (Ui.LABELS ? 56 : 72) * Ui.TILE_SCALE * fill), rowPx - labelRoom));
         LinearLayout row = null;
@@ -263,7 +263,7 @@ final class AppsPanel extends LinearLayout {
         final Context c = getContext();
         LinearLayout t = Ui.column(c);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Ui.pressable(c, 0x00000000, Ui.SELECTED, 18));  // iOS home screen: no card
+        t.setBackground(Ui.tileBackground(c));
         Kit.springy(t);
         if (arrange) t.setRotation(index % 2 == 0 ? -1.5f : 1.5f);
         t.setPadding(Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6));
@@ -282,7 +282,7 @@ final class AppsPanel extends LinearLayout {
         icons.load(app.id, image);
         t.addView(iconBox, new LayoutParams(iconPx, iconPx));
 
-        TextView label = Ui.text(c, app.name, 12, Ui.TEXT);
+        TextView label = Ui.text(c, app.name, Ui.TYPE_CAPTION, Ui.TEXT);
         label.setGravity(Gravity.CENTER);
         label.setMaxLines(2);  // two lines, like a launcher, so "Minecraft Launcher" fits
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -323,17 +323,17 @@ final class AppsPanel extends LinearLayout {
                     case DragEvent.ACTION_DRAG_STARTED:
                         return dragged instanceof App;
                     case DragEvent.ACTION_DRAG_ENTERED:
-                        if (dragged != app) v.setBackground(Ui.rounded(c, Ui.ACCENT, 18));
+                        if (dragged != app) v.setBackground(Ui.rounded(c, Ui.ACCENT, Ui.RADIUS_M));
                         return true;
                     case DragEvent.ACTION_DRAG_EXITED:
-                        v.setBackground(Ui.pressable(c, 0x00000000, Ui.SELECTED, 18));
+                        v.setBackground(Ui.tileBackground(c));
                         return true;
                     case DragEvent.ACTION_DROP:
                         move((App) dragged, index);
                         return true;
                     case DragEvent.ACTION_DRAG_ENDED:
                         v.setAlpha(1f);
-                        v.setBackground(Ui.pressable(c, 0x00000000, Ui.SELECTED, 18));
+                        v.setBackground(Ui.tileBackground(c));
                         dragEnded();
                         return true;
                     default:
@@ -468,7 +468,7 @@ final class AppsPanel extends LinearLayout {
                     ImageView img = new ImageView(c);
                     row.addView(img, new LayoutParams(Ui.dp(c, 32), Ui.dp(c, 32)));
                     TextView name = new TextView(c);
-                    name.setTextSize(16);
+                    name.setTextSize(Ui.TYPE_BODY);
                     name.setPadding(Ui.dp(c, 12), 0, 0, 0);
                     name.setSingleLine(true);
                     row.addView(name, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
