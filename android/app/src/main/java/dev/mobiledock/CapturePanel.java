@@ -22,25 +22,13 @@ final class CapturePanel extends ScrollView {
 
     private final LinearLayout recordTile;
 
-    CapturePanel(Context c, final DockClient client, final Actions actions, final Runnable back) {
+    CapturePanel(Context c, final DockClient client, final Actions actions) {
         super(c);
         setVerticalScrollBarEnabled(false);
         // On a short screen the bottom fades out, so you can see that the page scrolls.
         Kit.fadeEdges(this);
         LinearLayout page = Ui.column(c);
         addView(page);
-        // Opened from Controls, so a back link sits above the title, like iOS.
-        TextView up = Ui.text(c, "\u2039 Controls", Ui.TYPE_BODY, Ui.ACCENT);
-        up.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 12), 0);
-        up.setClickable(true);
-        up.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                back.run();
-            }
-        });
-        page.addView(up, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(c, 32)));
-        page.addView(Ui.title(c, "Capture"));
         LinearLayout box = Ui.row(c);
         box.setGravity(android.view.Gravity.TOP);
         page.addView(box);

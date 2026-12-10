@@ -36,7 +36,6 @@ final class ControlsPanel extends ScrollView {
         LinearLayout page = Ui.column(c);
         page.setPadding(0, 0, 0, Ui.dp(c, 12));
         addView(page);
-        page.addView(Ui.title(c, "Controls"));
         LinearLayout columns = Ui.row(c);
         columns.setGravity(Gravity.TOP);
         page.addView(columns);

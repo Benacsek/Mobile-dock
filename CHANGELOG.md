@@ -4,6 +4,13 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.9.0
+
+- Fewer sections: the side column has Home, Search, Playing, Touch, PC and Settings.
+- Touch holds Touchpad, Functions, Shortcuts and Sign. PC holds Controls, Capture and Stats. Switch between them at the top.
+- Each section opens on the page you left it on.
+- On phones the name of each section sits under its icon.
+
 ## 2.8.0
 
 - App shortcuts on Home: a row that changes with the app in front of the PC. Figma shows Figma tools, Discord shows Mute and Deafen. Each shortcut shows its keys.

@@ -33,8 +33,7 @@ final class ShortcutsPanel extends LinearLayout {
         this.client = client;
         setOrientation(VERTICAL);
 
-        LinearLayout header = Ui.pageHeader(c, "Shortcuts");
-        header.addView(Ui.spacer(c));
+        // The pad button sits in the Touch section's header, right of its switch.
         padButton = Ui.button(c, "Pad");
         Icon chevron = new Icon(Icon.Kind.CHEVRON, Ui.ACCENT);  // the pill opens a list
         chevron.setBounds(0, 0, Ui.dp(c, 12), Ui.dp(c, 12));
@@ -46,13 +45,16 @@ final class ShortcutsPanel extends LinearLayout {
                 choosePad();
             }
         });
-        header.addView(padButton, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
-        addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         ScrollView scroll = new ScrollView(c);
         grid = Ui.column(c);
         scroll.addView(grid);
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    /** The pad button, for the section header. */
+    View padButton() {
+        return padButton;
     }
 
     @Override

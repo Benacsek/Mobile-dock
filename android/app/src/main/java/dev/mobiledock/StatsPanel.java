@@ -79,10 +79,10 @@ final class StatsPanel extends LinearLayout {
         sensors.setGravity(Gravity.END);
         sensors.setPadding(Ui.dp(c, 12), 0, 0, 0);
         sensors.setVisibility(GONE);
-        // The page name, like the other pages, with the fans to its right.
-        LinearLayout header = Ui.pageHeader(c, "Stats");
-        header.addView(sensors, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        // The PC section's switch is the header. The fans sit on their own line above the cards.
+        LayoutParams slp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        slp.bottomMargin = Ui.dp(c, Ui.SPACE_XS);
+        addView(sensors, slp);
 
         LinearLayout top = Ui.row(c);
         top.addView(cpu, cell(c, 0));

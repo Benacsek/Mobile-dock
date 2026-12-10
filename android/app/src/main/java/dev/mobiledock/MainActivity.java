@@ -474,10 +474,6 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             return;
         }
         if (docked && current == SETTINGS && settings.back()) return;  // a Settings page returns to the list
-        if (docked && current == CAPTURE) {  // Capture opened from Controls, so Back returns there
-            select(CONTROLS);
-            return;
-        }
         if (docked && current != HOME) {
             select(HOME);
             return;
@@ -1022,12 +1018,11 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     /** The last connection state, so a rebuilt dock and Settings show it too. */
     private boolean pcConnected;
     private String pcStatus = "Connecting";
-    /** Pages with a row in the sidebar. Settings has the gear, Capture opens from Controls. */
-    private static final int[] SIDEBAR_PAGES = {HOME, SEARCH, PLAYING, SHORTCUTS, CONTROLS, TOUCH, STATS};
-    private static final String[] SIDEBAR_NAMES = {"Home", "Search", "Playing", "Shortcuts", "Controls", "Touch",
-        "Stats"};
+    /** The sections in the sidebar. Settings has the gear. Touch and PC hold several pages each. */
+    private static final int[] SIDEBAR_PAGES = {HOME, SEARCH, PLAYING, TOUCH, CONTROLS};
+    private static final String[] SIDEBAR_NAMES = {"Home", "Search", "Playing", "Touch", "PC"};
     private static final Icon.Kind[] SIDEBAR_ICONS = {Icon.Kind.APPS, Icon.Kind.SEARCH, Icon.Kind.MUSIC,
-        Icon.Kind.COMMAND, Icon.Kind.SLIDERS, Icon.Kind.TOUCHPAD, Icon.Kind.CHART};
+        Icon.Kind.TOUCHPAD, Icon.Kind.MONITOR};
     private CapturePanel capture;
     private NightView night;
     private boolean dimmed, swallowGesture, tapPending, keyboardUp;
@@ -1035,7 +1030,10 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     private long tapAt;
     private ControlsPanel controls;
     private SearchPanel search;
-    private TouchPanel touch;
+    /** Touch: Touchpad, Functions, Shortcuts, Sign. PC: Controls, Capture, Stats. */
+    private SectionPanel touch, pc;
+    private static final int[] TOUCH_TABS = {TOUCH, TOUCH, SHORTCUTS, TOUCH};
+    private static final int[] PC_TABS = {CONTROLS, CAPTURE, STATS};
     private UpdatesPanel updates;
     private SettingsPanel settings;
     private int settingsPage;  // kept here, so a change that rebuilds the dock leaves its page open
@@ -1134,33 +1132,42 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             public void pick(boolean picture) {
                 pickToSend(picture);
             }
-        }, new Runnable() {
-            @Override
-            public void run() {
-                select(CONTROLS);
-            }
         });
         updates = new UpdatesPanel(this, client, updater);
         panels.add(home);
         search = new SearchPanel(this, client);
         panels.add(search);
         panels.add(media);
-        panels.add(shortcuts);
         controls = new ControlsPanel(this, client, new Runnable() {
             @Override
             public void run() {
                 select(CAPTURE);
             }
         });
-        panels.add(controls);
-        panels.add(capture);
-        panels.add(touch = new TouchPanel(this, client, new SignPanel.Sender() {
-            @Override
-            public void sendPng(byte[] png) {
-                sender.sendBytes("signature.png", png, "clipboard");
-            }
-        }));
-        panels.add(stats);
+        // Keys and pointer pages share Touch. The PC's own pages share PC.
+        touch = new SectionPanel(this, new String[] {"Touchpad", "Functions", "Shortcuts", "Sign"},
+                new View[] {new PadPanel(this, client), new KeysPanel(this, client), shortcuts,
+                    new SignPanel(this, new SignPanel.Sender() {
+                        @Override
+                        public void sendPng(byte[] png) {
+                            sender.sendBytes("signature.png", png, "clipboard");
+                        }
+                    })},
+                new View[] {null, null, shortcuts.padButton(), null}, new Kit.OnPick() {
+                    @Override
+                    public void picked(int index) {
+                        select(TOUCH_TABS[index]);
+                    }
+                });
+        panels.add(touch);
+        pc = new SectionPanel(this, new String[] {"Controls", "Capture", "Stats"},
+                new View[] {controls, capture, stats}, new View[] {null, null, null}, new Kit.OnPick() {
+                    @Override
+                    public void picked(int index) {
+                        select(PC_TABS[index]);
+                    }
+                });
+        panels.add(pc);
         // Settings: a short list of groups, like iOS Settings. Each group opens its own page.
         settings = new SettingsPanel(this, WatchService.prefs(this), new Runnable() {
             @Override
@@ -1228,12 +1235,12 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     }
 
     private int sidebarWidth() {
-        return Ui.dp(this, rail ? 70 : 206);
+        return Ui.dp(this, rail ? 82 : 206);
     }
 
     /**
-     * The sidebar: the PC and its connection at the top with Fullscreen and Settings, then 7 pages.
-     * Rows are 48 dp, or less on a short screen so all 7 always fit.
+     * The sidebar: the PC and its connection at the top with Fullscreen and Settings, then 5 sections.
+     * Rows are 48 dp, or less on a short screen so all 5 always fit.
      */
     private LinearLayout buildSidebar() {
         Kit.GlideColumn side = new Kit.GlideColumn(this);
@@ -1284,7 +1291,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         head.addView(gearButton);
         side.addView(head, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 44)));
 
-        // On a phone the 7 rows share the height evenly. On a tall screen they stay 52 dp and the rest is empty.
+        // On a phone the 5 rows share the height evenly. On a tall screen they stay 52 dp and the rest is empty.
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
         boolean tall = Math.min(dm.widthPixels, dm.heightPixels) / dm.density > 470;
         for (int i = 0; i < SIDEBAR_PAGES.length; i++) {
@@ -1304,7 +1311,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    select(page);
+                    openSection(page);
                 }
             });
             row.setTag(page);
@@ -1319,8 +1326,8 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     }
 
     /**
-     * The 64 dp icon rail for phones: Fullscreen, 7 page icons, then Settings at the bottom with a dot while the PC is
-     * not connected. The PC name moves to the top of Settings. Long press an icon to see its name.
+     * The 76 dp icon rail for phones: Fullscreen, 5 section icons with their names, then Settings at the bottom with a dot while the PC is
+     * not connected. The PC name moves to the top of Settings. 
      */
     private LinearLayout buildRail() {
         Kit.GlideColumn side = new Kit.GlideColumn(this);
@@ -1328,7 +1335,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         side.setBackground(Kit.glass(this, 24));
         int in = Kit.glassInset(this);
         side.setPadding(in + Ui.dp(this, 6), in + Ui.dp(this, 6), in + Ui.dp(this, 6), in + Ui.dp(this, 6));
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(Ui.dp(this, 64), FrameLayout.LayoutParams.MATCH_PARENT);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(Ui.dp(this, 76), FrameLayout.LayoutParams.MATCH_PARENT);
         int m = Ui.dp(this, 2);
         slp.setMargins(m, m, 0, m);
         side.setLayoutParams(slp);
@@ -1358,7 +1365,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
 
     /** One rail icon. page -1 is Fullscreen. Settings carries the connection dot. */
     private View railItem(Icon.Kind kind, final String name, final int page) {
-        LinearLayout item = Ui.row(this);
+        LinearLayout item = Ui.column(this);
         item.setGravity(Gravity.CENTER);
         item.setClickable(true);
         item.setContentDescription(name);
@@ -1373,6 +1380,13 @@ public final class MainActivity extends Activity implements DockClient.Listener 
             holder.addView(sideDot, new FrameLayout.LayoutParams(Ui.dp(this, 10), Ui.dp(this, 10), Gravity.TOP | Gravity.RIGHT));
         }
         item.addView(holder, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+        if (page >= 0) {  // each section's name under its icon. Fullscreen is a tool and has none.
+            TextView caption = Ui.text(this, name, Ui.TYPE_CAPTION, Ui.MUTED);
+            Ui.fitLabel(caption, Ui.TYPE_CAPTION);
+            caption.setGravity(Gravity.CENTER);
+            item.addView(caption, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
         item.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1381,7 +1395,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                     return;
                 }
                 if (page == SETTINGS) settings.show(SettingsPanel.LIST);  // Settings always opens the list
-                select(page);
+                openSection(page);
             }
         });
         item.setOnLongClickListener(new View.OnLongClickListener() {
@@ -1424,7 +1438,7 @@ public final class MainActivity extends Activity implements DockClient.Listener 
     /** A link tile on Home: the page, and the tab inside it. */
     private void openPage(String page) {
         if ("touchpad".equals(page) || "functions".equals(page) || "sign".equals(page)) {
-            touch.show("touchpad".equals(page) ? 0 : "functions".equals(page) ? 1 : 2);
+            touch.show("touchpad".equals(page) ? 0 : "functions".equals(page) ? 1 : 3);
             select(TOUCH);
         } else if ("type".equals(page) || "search".equals(page)) {
             search.setLive("type".equals(page));
@@ -1442,13 +1456,43 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         }
     }
 
+    /** The section a page lives in: its rail icon. */
+    private static int sectionOf(int page) {
+        if (page == SHORTCUTS) return TOUCH;
+        if (page == CAPTURE || page == STATS) return CONTROLS;
+        return page;
+    }
+
+    private View viewOf(int page) {
+        switch (sectionOf(page)) {
+            case HOME: return home;
+            case SEARCH: return search;
+            case PLAYING: return media;
+            case TOUCH: return touch;
+            case CONTROLS: return pc;
+            default: return settings;
+        }
+    }
+
+    /** A rail or sidebar tap: the section opens on the page you left it on. */
+    private void openSection(int section) {
+        if (section == TOUCH) select(TOUCH_TABS[touch.shown()]);
+        else if (section == CONTROLS) select(PC_TABS[pc.shown()]);
+        else select(section);
+    }
+
     private void select(int index) {
+        // The page inside its section. Touch keeps its open tab: Touchpad, Functions or Sign.
+        if (index == SHORTCUTS) touch.show(2);
+        else if (index == TOUCH && touch.shown() == 2) index = SHORTCUTS;
+        for (int i = 0; i < PC_TABS.length; i++) if (PC_TABS[i] == index) pc.show(i);
         int was = current;
         current = index;
-        for (int i = 0; i < panels.size(); i++) panels.get(i).setVisibility(i == index ? View.VISIBLE : View.GONE);
+        View view = viewOf(index);
+        for (View p : panels) p.setVisibility(p == view ? View.VISIBLE : View.GONE);
         // The new page fades in and rises a little into place, instead of a hard cut.
-        if (was != index && index < panels.size()) Kit.enter(panels.get(index));
-        int lit = index == CAPTURE ? CONTROLS : index;  // Capture opens from Controls
+        if (viewOf(was) != view) Kit.enter(view);
+        int lit = sectionOf(index);
         // Now Playing paints the whole screen in the cover's colors, under the sidebar too.
         root.setBackground(index == PLAYING && media.backdrop() != null ? media.backdrop() : Ui.background(this));
         View litRow = null;
@@ -1462,7 +1506,9 @@ public final class MainActivity extends Activity implements DockClient.Listener 
                 ((Icon) ((ImageView) icon).getDrawable()).setColor(on ? Ui.ACCENT : Ui.MUTED);
             }
             if (row.getChildAt(1) instanceof TextView) {
-                ((TextView) row.getChildAt(1)).setTypeface(on ? Ui.semibold() : Ui.regular());
+                TextView label = (TextView) row.getChildAt(1);
+                label.setTypeface(on ? Ui.semibold() : Ui.regular());
+                if (rail) label.setTextColor(on ? Ui.ACCENT : Ui.MUTED);  // the rail's names follow their icons
             }
         }
         // The highlight slides from the old page's item to the new one.
