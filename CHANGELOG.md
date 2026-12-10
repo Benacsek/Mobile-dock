@@ -4,6 +4,13 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.12.0
+
+- Resize every tile on Home: small, wide or large. Tap Edit, then a tile, to pick its size.
+- Now Playing comes extra large and shows previous, play and next at every size. New Now Playing tiles start extra large. To enlarge yours, tap Edit, tap it and pick Make it extra large.
+- The CPU, GPU and memory tiles fit their value inside the tile.
+- Bigger graphs on the Stats page: each value sits beside its name.
+
 ## 2.11.1
 
 - The icon column on phones shows icons only, without names, and is a little narrower. A long press on an icon still shows its name.

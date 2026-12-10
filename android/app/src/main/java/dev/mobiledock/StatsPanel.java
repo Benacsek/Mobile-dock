@@ -44,8 +44,7 @@ final class StatsPanel extends LinearLayout {
             setBackground(Ui.rounded(c, Ui.SURFACE, Ui.RADIUS_L));
             int p = Ui.dp(c, 12);
             setPadding(p, p, p, p);
-            // The title and the value share the first line, and the detail takes one line, so the graph
-            // gets the rest of the card.
+            // The title and the value share the first line, so the graph gets the rest of the card.
             LinearLayout head = Ui.row(c);
             head.setGravity(Gravity.CENTER_VERTICAL);
             TextView t = Ui.strong(c, title, Ui.TYPE_CAPTION, color);
@@ -56,7 +55,7 @@ final class StatsPanel extends LinearLayout {
             head.addView(value);
             addView(head);
             detail = Ui.text(c, "", Ui.TYPE_CAPTION, Ui.MUTED);
-            detail.setSingleLine(true);  // the temperature goes first, so it stays in sight
+            detail.setMaxLines(2);  // "Up 176 KB/s" or "Write 1.2 MB/s" wraps instead of ending in "…"
             detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
             addView(detail);
             this.graph = graph;
