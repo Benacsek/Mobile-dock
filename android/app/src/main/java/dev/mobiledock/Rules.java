@@ -192,6 +192,9 @@ final class Rules {
         return sb.toString();
     }
 
+    /** A width that means "the whole row": wider than any grid, so packDeck clamps it to the columns. */
+    static final int ROW = 99;
+
     /**
      * Packs Home tiles into a grid of the given columns, in order. Each tile takes the first free place
      * from the top left where it fits, so a small tile after a big one fills the gap beside it.

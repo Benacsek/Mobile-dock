@@ -1576,9 +1576,11 @@ public final class MainActivity extends Activity implements DockClient.Listener 
         String e = event.optString("e");
         if (("apps".equals(e) || "deck".equals(e)) && home != null) home.load();
         if ("pads".equals(e) && shortcuts != null) shortcuts.load();
+        if ("pads".equals(e) && home != null) home.loadPads();
         if ("search".equals(e) && search != null) search.load();
         if ("type".equals(e) && search != null) search.onTypeEvent(event);
         if ("context".equals(e) && shortcuts != null) shortcuts.onContext(event);
+        if ("context".equals(e) && home != null) home.onContext(event);
     }
 
     // Sending to the PC ----------------------------------------------------------

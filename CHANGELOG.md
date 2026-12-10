@@ -4,6 +4,13 @@ A new version at the top of this file makes a release when it reaches main.
 Pushes without a new version here build and test, but do not update anyone's apps.
 The notes under the newest version show once in both apps after they update.
 
+## 2.8.0
+
+- App shortcuts on Home: a row that changes with the app in front of the PC. Figma shows Figma tools, Discord shows Mute and Deafen. Each shortcut shows its keys.
+- The last tile in the row names the app and opens all its shortcuts. Reorder a pad in the PC window to choose which ones show first.
+- A new built-in pad for Discord, added once to existing setups. If you delete it, it stays deleted.
+- Already on Home 2.7.0? Tap Edit, then +, then App shortcuts to add the row.
+
 ## 2.7.0
 
 - Home replaces Apps: your own deck of tiles, on up to 5 pages. Swipe sideways to change page.

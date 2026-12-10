@@ -87,7 +87,7 @@ Requests are JSON with `t` and an optional numeric `id`. If `id` is present, the
 | media.pick | player (an id from players) | same as media.status. Controls that player until another one starts playing. |
 | perf | | cpu, cores, cpu_name, cpu_mhz, ram_used, ram_total, gpu, gpu_name, vram_used, vram_total, gpu_temp, net_down, net_up, disk_read, disk_write (bytes per second), procs: [{name, cpu, mem}]. Missing keys are not available. |
 | context | | app, title, pad |
-| pads.list | | pads: [{id, name, tiles: [{label}]}], context |
+| pads.list | | pads: [{id, name, tiles: [{label, keys}]}], context. keys is set only for a tile that just presses keys, such as "Ctrl+G". It is empty for a tile that opens, runs, types or waits. |
 | pad.run | pad, index | |
 | file.begin | name, size, mode: clipboard or downloads | |
 | file.chunk | data (base64, at most 256 KiB decoded) | got |
@@ -128,12 +128,12 @@ The PC may also send events on its own:
 - `{"t":"event","e":"apps"}`: pinned apps changed. The phone reloads them.
 - `{"t":"event","e":"deck"}`: another phone saved Home. The phone reloads it.
 - `{"t":"event","e":"pads"}`: shortcut pads changed.
-- `{"t":"event","e":"context","app":"Figma.exe","title":"...","pad":"figma"}`: another app came to the front.
+- `{"t":"event","e":"context","app":"Figma.exe","title":"...","pad":"figma"}`: another app came to the front. Shortcuts and the App shortcuts tile on Home follow it.
 - `{"t":"event","e":"type","sync":"both","text":"...","field":"Discord, Message"}`: the focused text box on the PC changed. Sent only to phones that turned `type.watch` on.
 
 ### Home deck
 
-`{"pages": [{"tiles": [tile, ...]}, ...]}`, at most 5 pages and 40 tiles a page. The PC keeps it in its config. Every tile has `type` and `size`: `1x1`, `2x1` (two columns wide) or `2x2`. The phone packs the tiles of a page in order, left to right, first fit.
+`{"pages": [{"tiles": [tile, ...]}, ...]}`, at most 5 pages and 40 tiles a page. The PC keeps it in its config. Every tile has `type` and `size`: `1x1`, `2x1` (two columns wide), `2x2` or `row` (as wide as the grid). The phone packs the tiles of a page in order, left to right, first fit.
 
 | type | Fields | Sizes |
 | --- | --- | --- |
@@ -144,6 +144,7 @@ The PC may also send events on its own:
 | volume | target: pc or an id from mixer.list, name | 2x1 |
 | stat | stat: cpu, gpu, ram | 1x1, 2x1 |
 | link | page: touchpad, functions, sign, type, search, playing, shortcuts, controls, capture, stats | 1x1 |
+| context | none: it shows the pad for the app in front, from pads.list and the context event | row |
 
 The PC checks every tile in `deck.set` and `keys.press`. Keys must parse as key presses only. A phone can never save a tile that starts a program, opens a web page or types text. Those stay in the shortcut pads, which only the PC window edits.
 

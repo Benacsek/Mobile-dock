@@ -287,8 +287,12 @@ class DockServer:
         self.updater = None  # set by the entry point when auto updates are on
         self.boot = secrets.token_hex(6)
         self.perf = PerfMonitor()
-        if not isinstance(config.data.get("pads"), list) or not config.data["pads"]:
-            config.data["pads"] = pads.defaults()
+        current = config.data.get("pads") if isinstance(config.data.get("pads"), list) else None
+        offered = config.data.get("pads_offered") if isinstance(config.data.get("pads_offered"), list) else None
+        new_pads, new_offered = pads.offer_new(current, offered)
+        if new_pads != current or new_offered != offered:
+            config.data["pads"], config.data["pads_offered"] = new_pads, new_offered
+            config.save()
         if not isinstance(config.data.get("search"), list) or not config.data["search"]:
             config.data["search"] = search.defaults()
         self.context = {"app": "", "title": "", "pad": pads.match(config.data["pads"], "")}
@@ -753,7 +757,8 @@ class DockServer:
         if cmd == "context":
             return dict(self.context)
         if cmd == "pads.list":
-            return {"pads": [{"id": d["id"], "name": d["name"], "tiles": [{"label": t["label"]} for t in d["tiles"]]}
+            return {"pads": [{"id": d["id"], "name": d["name"],
+                              "tiles": [{"label": t["label"], "keys": pads.plain_keys(t["keys"])} for t in d["tiles"]]}
                              for d in self.config.data["pads"]], "context": dict(self.context)}
         if cmd == "pad.run":
             pad = next((d for d in self.config.data["pads"] if d["id"] == str(msg["pad"])), None)

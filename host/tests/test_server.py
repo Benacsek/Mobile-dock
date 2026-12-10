@@ -507,7 +507,8 @@ def test_deck_starts_from_pinned_apps(server):
     tiles = deck["pages"][0]["tiles"]
     assert tiles[0] == {"type": "media", "media": "now", "size": "2x2"}
     assert {"type": "app", "app": "code.desktop", "name": "Code", "size": "1x1"} in tiles
-    assert any(t["type"] == "volume" for t in tiles)
+    assert {"type": "context", "size": "row"} in tiles
+    assert any(t["type"] == "volume" for t in deck["pages"][1]["tiles"])
 
 
 def test_deck_from_phone_runs_only_keys():
@@ -567,3 +568,52 @@ def test_keys_press_parses_on_the_pc(server):
     assert call(channel, "keys.press", 1, keys="Ctrl+Shift+Z")["ok"]
     assert keys == [("z", ("ctrl", "shift"))]
     assert not call(channel, "keys.press", 2, keys="run calc.exe")["ok"]
+
+
+def test_pads_list_shows_keys_only_for_key_tiles(server):
+    server.set_pads([{"id": "mine", "name": "Mine", "apps": [], "tiles": [
+        {"label": "Group", "keys": "Ctrl+G"},
+        {"label": "Mail", "keys": "open https://mail.example.com | wait 2 | Ctrl+K"},
+        {"label": "Sign", "keys": "type Best wishes"},
+        {"label": "Tool", "keys": "run C:\\Tools\\secret.exe"},
+    ]}])
+    channel, _ = pair(server, server.pairing.start())
+    tiles = call(channel, "pads.list", 1)["pads"][0]["tiles"]
+    assert tiles[0] == {"label": "Group", "keys": "Ctrl+G"}
+    # What other tiles open, run or type never reaches the phone.
+    assert [t["keys"] for t in tiles[1:]] == ["", "", ""]
+
+
+def test_new_builtin_pads_are_offered_once():
+    from mobiledock_host import pads
+
+    # A new install gets every built-in pad.
+    fresh, offered = pads.offer_new(None, None)
+    assert "discord" in [p["id"] for p in fresh] and "discord" in offered
+    # An older PC gets Discord once, before Windows, and keeps its own edits.
+    mine = [{"id": "figma", "name": "My Figma", "apps": ["figma.exe"], "tiles": []},
+            {"id": "windows", "name": "Windows", "apps": [], "tiles": []}]
+    added, offered = pads.offer_new(mine, None)
+    assert [p["id"] for p in added] == ["figma", "discord", "windows"]
+    assert added[0]["name"] == "My Figma"
+    # A pad the owner deleted stays deleted.
+    kept = [p for p in added if p["id"] != "discord"]
+    again, _ = pads.offer_new(kept, offered)
+    assert [p["id"] for p in again] == ["figma", "windows"]
+
+
+def test_pc_offers_new_pads_on_start(tmp_path):
+    config = Config(tmp_path / "config.json")
+    config.data["pads"] = [{"id": "windows", "name": "Windows", "apps": [], "tiles": []}]
+    config.save()
+    DockServer(config, FakePlatform())
+    again = Config(tmp_path / "config.json")
+    assert [p["id"] for p in again.data["pads"]] == ["discord", "windows"]
+    assert "discord" in again.data["pads_offered"]
+
+
+def test_context_tile_holds_nothing_from_the_phone():
+    from mobiledock_host import deck
+
+    clean = deck.validate({"pages": [{"tiles": [{"type": "context", "size": "2x1", "keys": "run calc.exe"}]}]})
+    assert clean["pages"][0]["tiles"] == [{"type": "context", "size": "row"}]

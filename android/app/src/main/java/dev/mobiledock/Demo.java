@@ -53,11 +53,12 @@ final class Demo {
                     .put(t("media", "media", "play_pause", "1x1"))
                     .put(t("media", "media", "next", "1x1"))
                     .put(t("keys", "label", "Undo", "1x1").put("keys", "Ctrl+Z"))
+                    .put(new JSONObject().put("type", "context").put("size", "row"));
+            JSONArray second = new JSONArray()
                     .put(t("volume", "target", "pc", "2x1"))
                     .put(t("stat", "stat", "cpu", "1x1"))
                     .put(t("action", "action", "lock", "1x1"))
                     .put(t("link", "page", "touchpad", "1x1"));
-            JSONArray second = new JSONArray();
             for (int i = 1; i < 5; i++) second.put(t("app", "app", "demo" + i, "1x1").put("name", new String[] {"",
                 "Minecraft Launcher", "CurseForge", "Teamfight Tactics", "Prime Video"}[i]));
             r.put("deck", new JSONObject().put("pages", new JSONArray().put(new JSONObject().put("tiles", tiles))
@@ -76,10 +77,12 @@ final class Demo {
         } else if ("media.art".equals(cmd)) {
             r.put("art", art());
         } else if ("pads.list".equals(cmd)) {
-            String[] tiles = {"Move", "Frame", "Rectangle", "Ellipse", "Pen", "Text", "Group", "Ungroup",
-                "Auto layout", "Component", "Duplicate", "Zoom to fit", "Undo", "Redo", "Export"};
+            String[] tiles = {"Move", "V", "Frame", "F", "Rectangle", "R", "Ellipse", "O", "Pen", "P", "Text", "T",
+                "Group", "Ctrl+G", "Ungroup", "Ctrl+Shift+G", "Auto layout", "Shift+A", "Component", "Ctrl+Alt+K",
+                "Duplicate", "Ctrl+D", "Zoom to fit", "Shift+1", "Undo", "Ctrl+Z", "Redo", "Ctrl+Shift+Z",
+                "Export", "Ctrl+Shift+E"};
             JSONArray list = new JSONArray();
-            for (String t : tiles) list.put(new JSONObject().put("label", t));
+            for (int i = 0; i < tiles.length; i += 2) list.put(new JSONObject().put("label", tiles[i]).put("keys", tiles[i + 1]));
             r.put("pads", new JSONArray().put(new JSONObject().put("id", "figma").put("name", "Figma").put("tiles", list)));
             r.put("context", new JSONObject().put("app", "Figma.exe").put("pad", "figma"));
         } else if ("perf".equals(cmd)) {

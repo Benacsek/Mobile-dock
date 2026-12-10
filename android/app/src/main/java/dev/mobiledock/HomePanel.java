@@ -87,6 +87,9 @@ final class HomePanel extends LinearLayout {
     // Live tiles, found again after each rebuild.
     private final List<ImageView> playButtons = new ArrayList<ImageView>();
     private final List<View> nowTiles = new ArrayList<View>();
+    private final List<LinearLayout> strips = new ArrayList<LinearLayout>();  // App shortcuts tiles
+    private JSONArray pads = new JSONArray();  // the PC's shortcut pads, for the App shortcuts strip
+    private JSONObject context = new JSONObject();  // the app in front of the PC and its pad
     private final List<Object[]> volumes = new ArrayList<Object[]>();  // {target, VolumeRow}
     private final List<Object[]> stats = new ArrayList<Object[]>();  // {stat, TextView, GraphView or null}
     private JSONObject media = new JSONObject();
@@ -193,6 +196,7 @@ final class HomePanel extends LinearLayout {
     // Loading -----------------------------------------------------------------
 
     void load() {
+        loadPads();
         client.request("deck.get", null, new DockClient.Callback() {
             @Override
             public void done(JSONObject reply) {
@@ -205,6 +209,27 @@ final class HomePanel extends LinearLayout {
                 loadPins();  // a PC app from before Home: show its pinned apps
             }
         });
+    }
+
+    /** The PC's pads and the app in front, for the App shortcuts strip. */
+    void loadPads() {
+        client.request("pads.list", null, new DockClient.Callback() {
+            @Override
+            public void done(JSONObject r) {
+                if (!r.optBoolean("ok")) return;
+                JSONArray list = r.optJSONArray("pads");
+                pads = list == null ? new JSONArray() : list;
+                JSONObject ctx = r.optJSONObject("context");
+                if (ctx != null) context = ctx;
+                fillStrips();
+            }
+        });
+    }
+
+    /** Another app came to the front on the PC. */
+    void onContext(JSONObject event) {
+        context = event;
+        fillStrips();
     }
 
     private void loadPins() {
@@ -291,6 +316,7 @@ final class HomePanel extends LinearLayout {
         grid.removeAllViews();
         playButtons.clear();
         nowTiles.clear();
+        strips.clear();
         volumes.clear();
         stats.clear();
         JSONArray list = tiles();
@@ -319,6 +345,7 @@ final class HomePanel extends LinearLayout {
     private static int[] span(String size) {
         if ("2x2".equals(size)) return new int[] {2, 2};
         if ("2x1".equals(size)) return new int[] {2, 1};
+        if ("row".equals(size)) return new int[] {Rules.ROW, 1};
         return new int[] {1, 1};
     }
 
@@ -335,11 +362,7 @@ final class HomePanel extends LinearLayout {
                     pressKeys(t.optString("keys"));
                 }
             });
-            TextView keys = Ui.text(c, t.optString("keys").replace("+", " "), Ui.TYPE_CAPTION, Ui.MUTED);
-            keys.setSingleLine(true);
-            keys.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            keys.setGravity(Gravity.CENTER);
-            v.addView(keys, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            v.addView(keysLine(c, t.optString("keys")), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
             return v;
         }
         if ("action".equals(type)) {
@@ -367,7 +390,113 @@ final class HomePanel extends LinearLayout {
                 }
             });
         }
+        if ("context".equals(type)) return stripTile();
         return Ui.tile(c, null, "Needs a newer app", null);
+    }
+
+    /** Shows the keys of a shortcut under its name, such as "Ctrl Z". */
+    private static TextView keysLine(Context c, String keys) {
+        TextView line = Ui.text(c, keys.replace("+", " "), Ui.TYPE_CAPTION, Ui.MUTED);
+        line.setSingleLine(true);
+        line.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        line.setGravity(Gravity.CENTER);
+        return line;
+    }
+
+    /**
+     * App shortcuts: a whole row with the first shortcuts of the pad for the app in front of the PC.
+     * It has one cell per column of the grid, so its keys line up with the tiles above. The last cell
+     * names the app and opens the Shortcuts page with all of them.
+     */
+    private View stripTile() {
+        final LinearLayout row = Ui.row(getContext());
+        row.setContentDescription("App shortcuts");
+        row.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l != or - ol) {
+                    view.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            fillStrip(row);
+                        }
+                    });
+                }
+            }
+        });
+        strips.add(row);
+        return row;
+    }
+
+    private void fillStrips() {
+        for (LinearLayout row : strips) fillStrip(row);
+    }
+
+    private JSONObject frontPad() {
+        String id = context.optString("pad");
+        for (int i = 0; i < pads.length(); i++) {
+            JSONObject p = pads.optJSONObject(i);
+            if (p != null && p.optString("id").equals(id)) return p;
+        }
+        return null;
+    }
+
+    private void fillStrip(LinearLayout row) {
+        Context c = getContext();
+        if (row.getWidth() == 0) return;  // the layout listener fills it once it has a width
+        row.removeAllViews();
+        int slots = Rules.deckColumns(row.getWidth(), Ui.dp(c, DeckGrid.MIN_CELL_DP * Ui.TILE_SCALE));
+        final JSONObject pad = frontPad();
+        JSONArray tiles = pad == null ? null : pad.optJSONArray("tiles");
+        int shown = tiles == null ? 0 : Math.min(tiles.length(), slots - 1);
+        for (int i = 0; i < slots - 1; i++) {
+            View cell;
+            if (i < shown) {
+                final int index = i;
+                JSONObject t = tiles.optJSONObject(i);
+                LinearLayout key = Ui.tile(c, null, t.optString("label"), new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        runPad(pad.optString("id"), index);
+                    }
+                });
+                String keys = t.optString("keys");
+                if (keys.length() > 0) key.addView(keysLine(c, keys), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+                cell = key;
+            } else {
+                cell = new View(c);  // keeps the More cell in the last column
+            }
+            row.addView(cell, stripCell(c, i));
+        }
+        String name = pad != null ? pad.optString("name") : "Shortcuts";
+        LinearLayout more = Ui.tile(c, Icon.Kind.COMMAND, name, new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                host.open("shortcuts");
+            }
+        });
+        more.setContentDescription("All shortcuts for " + name);
+        row.addView(more, stripCell(c, slots - 1));
+        // In Edit a tap on the strip opens its options: only its cells turn off, not the row itself.
+        if (editing) for (int i = 0; i < row.getChildCount(); i++) disable(row.getChildAt(i));
+    }
+
+    private static LayoutParams stripCell(Context c, int i) {
+        LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
+        lp.leftMargin = i == 0 ? 0 : Ui.dp(c, Ui.SPACE_S);  // the same gap as the grid
+        return lp;
+    }
+
+    private void runPad(String pad, int index) {
+        client.request("pad.run", DockClient.args("pad", pad, "index", index), new DockClient.Callback() {
+            @Override
+            public void done(JSONObject r) {
+                if (!r.optBoolean("ok")) {
+                    toast(r.optString("error", "Failed"));
+                    loadPads();
+                }
+            }
+        });
     }
 
     private View appTile(JSONObject t) {
@@ -947,6 +1076,7 @@ final class HomePanel extends LinearLayout {
         if ("keys".equals(type) || "stat".equals(type)) return new String[] {"1x1", "2x1"};
         if ("media".equals(type) && "now".equals(t.optString("media"))) return new String[] {"2x1", "2x2"};
         if ("volume".equals(type)) return new String[] {"2x1"};
+        if ("context".equals(type)) return new String[] {"row"};
         return new String[] {"1x1"};
     }
 
@@ -963,6 +1093,7 @@ final class HomePanel extends LinearLayout {
         if ("volume".equals(type)) return "pc".equals(t.optString("target")) ? "PC volume" : t.optString("name") + " volume";
         if ("stat".equals(type)) return name(STATS, STAT_NAMES, t.optString("stat"));
         if ("link".equals(type)) return name(LINKS, LINK_NAMES, t.optString("page"));
+        if ("context".equals(type)) return "App shortcuts";
         return "Tile";
     }
 
@@ -996,7 +1127,7 @@ final class HomePanel extends LinearLayout {
     // Adding tiles ------------------------------------------------------------
 
     private void chooseType() {
-        final String[] types = {"App", "Shortcut", "PC action", "Media", "Volume", "Stat", "Page"};
+        final String[] types = {"App", "Shortcut", "App shortcuts", "PC action", "Media", "Volume", "Stat", "Page"};
         new AlertDialog.Builder(getContext()).setTitle("Add a tile")
                 .setItems(types, new DialogInterface.OnClickListener() {
                     @Override
@@ -1004,10 +1135,11 @@ final class HomePanel extends LinearLayout {
                         switch (which) {
                             case 0: pickApp(); break;
                             case 1: askShortcut(); break;
-                            case 2: pickFrom("PC action", ACTION_NAMES, "action", "action", ACTIONS); break;
-                            case 3: pickFrom("Media", MEDIA_NAMES, "media", "media", MEDIA); break;
-                            case 4: pickVolume(); break;
-                            case 5: pickFrom("Stat", STAT_NAMES, "stat", "stat", STATS); break;
+                            case 2: append(tile("context")); break;
+                            case 3: pickFrom("PC action", ACTION_NAMES, "action", "action", ACTIONS); break;
+                            case 4: pickFrom("Media", MEDIA_NAMES, "media", "media", MEDIA); break;
+                            case 5: pickVolume(); break;
+                            case 6: pickFrom("Stat", STAT_NAMES, "stat", "stat", STATS); break;
                             default: pickFrom("Open a page", LINK_NAMES, "link", "page", LINKS); break;
                         }
                     }

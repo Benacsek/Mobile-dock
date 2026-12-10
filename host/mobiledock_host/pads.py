@@ -123,6 +123,11 @@ DEFAULT_PADS = [
         ("Full screen", "F11"), ("Downloads", "Ctrl+J"), ("History", "Ctrl+H"), ("Private window", "Ctrl+Shift+N"),
         ("Dev tools", "F12"),
     ]),
+    _pad("discord", "Discord", ["discord.exe", "discord"], [
+        ("Mute", "Ctrl+Shift+M"), ("Deafen", "Ctrl+Shift+D"), ("Find chat", "Ctrl+K"), ("Emoji", "Ctrl+E"),
+        ("Upload", "Ctrl+Shift+U"), ("Mark read", "Esc"), ("Previous channel", "Alt+Up"),
+        ("Next channel", "Alt+Down"), ("Previous server", "Ctrl+Alt+Up"), ("Next server", "Ctrl+Alt+Down"),
+    ]),
     _pad("windows", "Windows", [], [
         ("Copy", "Ctrl+C"), ("Paste", "Ctrl+V"), ("Cut", "Ctrl+X"), ("Undo", "Ctrl+Z"), ("Redo", "Ctrl+Y"),
         ("Select all", "Ctrl+A"), ("Find", "Ctrl+F"), ("Save", "Ctrl+S"), ("Switch app", "Alt+Tab"),
@@ -132,10 +137,42 @@ DEFAULT_PADS = [
     ]),
 ]
 FALLBACK = "windows"
+# The built-in pads from before the PC kept a list of what it offered. Anything newer is offered once.
+FIRST_BUILTINS = ("figma", "vscode", "browser", "windows")
 
 
 def defaults() -> list[dict]:
     return copy.deepcopy(DEFAULT_PADS)
+
+
+def offer_new(current: list[dict] | None, offered: list[str] | None) -> tuple[list[dict], list[str]]:
+    """Adds built-in pads this PC has never offered, once. A pad the owner deleted stays deleted,
+    and pads the owner edited are never touched. Returns the pads and the ids offered so far."""
+    if not current:
+        pads = defaults()
+        return pads, [p["id"] for p in pads]
+    pads = list(current)
+    seen = list(offered) if offered is not None else list(FIRST_BUILTINS)
+    have = {p.get("id") for p in pads}
+    for pad in defaults():
+        if pad["id"] in seen:
+            continue
+        seen.append(pad["id"])
+        if pad["id"] not in have:
+            # Before the fallback pad, so the list in the PC window keeps Windows last.
+            at = next((i for i, p in enumerate(pads) if p.get("id") == FALLBACK), len(pads))
+            pads.insert(at, pad)
+    return pads, seen
+
+
+def plain_keys(text: str) -> str:
+    """The keys of a tile that only presses keys, or "" for a tile that opens, runs, types or waits.
+    Phones see these keys under the label. What other tiles do never leaves the PC."""
+    try:
+        steps = parse_action(text)
+    except ValueError:
+        return ""
+    return text.strip() if all(s["do"] == "keys" for s in steps) else ""
 
 
 def match(pads: list[dict], app: str) -> str:

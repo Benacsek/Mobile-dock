@@ -202,4 +202,14 @@ public class RulesTest {
         assertEquals(5, Rules.deckColumns(560, 104));
         assertEquals(3, Rules.deckColumns(200, 104));
     }
+
+    @Test
+    public void homeRowTileTakesAWholeRow() {
+        // The App shortcuts strip is as wide as the grid on any screen. Tiles after it start below it.
+        int[][] at = Rules.packDeck(new int[] {1, Rules.ROW, 1}, new int[] {1, 1, 1}, 5);
+        assertArrayEquals(new int[] {0, 1}, at[1]);
+        assertArrayEquals(new int[] {1, 0}, at[2]);  // the small tile fills the gap in the first row
+        int[][] wide = Rules.packDeck(new int[] {Rules.ROW, 1}, new int[] {1, 1}, 9);
+        assertArrayEquals(new int[] {0, 1}, wide[1]);
+    }
 }

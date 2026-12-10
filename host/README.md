@@ -49,7 +49,7 @@ Now playing controls the player that last started playing. A paused player stays
 
 ### Shortcut pads
 
-On the Shortcuts page, click Edit shortcut pads. Each pad has a name, the programs it belongs to (for example `Figma.exe`) and its tiles. Write a shortcut like `Ctrl+Shift+G` in the Action field. Separate steps with commas, like `Win+Left, Enter`. The Windows pad is used when no other pad matches.
+On the Shortcuts page, click Edit shortcut pads. Each pad has a name, the programs it belongs to (for example `Figma.exe`) and its tiles. Write a shortcut like `Ctrl+Shift+G` in the Action field. Separate steps with commas, like `Win+Left, Enter`. The Windows pad is used when no other pad matches. The order of the tiles matters: the first ones show in the App shortcuts row on the phone's Home. Built-in pads are Figma, VS Code, Browser, Discord and Windows. A built-in pad that is new in an update is added once, and stays deleted if you delete it.
 
 Shortcuts with punctuation, such as `Ctrl+backslash`, use the key's position on a US keyboard. On another keyboard layout, pick the shortcut your app shows in its own menus.
 
